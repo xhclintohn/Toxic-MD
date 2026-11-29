@@ -262,7 +262,7 @@ ${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞�
             reaction: { usage: `${effectivePrefix}reaction <on|off>`, desc: 'Toggle auto reactions to messages.' },
             multiprefix: { usage: `${effectivePrefix}multiprefix <on|off>`, desc: 'Enable multiple command prefixes (., !, #, /, etc).' },
             startmessage: { usage: `${effectivePrefix}startmessage <on|off>`, desc: 'Toggle the bot greeting message on start.' },
-            stealth: { usage: `${effectivePrefix}stealth <on|off>`, desc: 'Stealth mode — bot only responds to owner, hides from everyone else.' },
+            stealth: { usage: `${effectivePrefix}stealth <on|off>`, desc: 'Stealth mode — bot still works (deletes, kicks, moderates) but sends no messages.' },
             toanime: { usage: `${effectivePrefix}toanime`, desc: 'Convert an image to anime art style. Reply to image.' },
             aicode: { usage: `${effectivePrefix}aicode <lang> <prompt>`, desc: 'Generate code using AI. Example: .aicode python fibonacci' },
             codegen: { usage: `${effectivePrefix}codegen <description>`, desc: 'Generate code from a description using AI.' },
@@ -327,7 +327,7 @@ ${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞�
             antilink: { usage: `${effectivePrefix}antilink <off|on|delete|warn|kick>`, desc: 'Block all links. on/delete = delete only, warn = delete+warn, kick = instant kick.' },
             antigroupstatus: { usage: `${effectivePrefix}antigroupstatus <off|on|delete|warn|kick>`, desc: 'Punish non-admins who post group status. on maps to delete.' },
             antisticker: { usage: `${effectivePrefix}antisticker <off|on|delete|warn|kick>`, desc: 'Block stickers. on/delete = delete only.' },
-            stealth: { usage: `${effectivePrefix}stealth <on|off>`, desc: 'When ON, bot still responds but its own messages auto-delete after 3 seconds. DB-persisted.' },
+            stealth: { usage: `${effectivePrefix}stealth <on|off>`, desc: 'When ON, bot executes silently — moderation actions still happen but it sends no messages. DB-persisted.' },
             setwelcome: { usage: `${effectivePrefix}setwelcome image <url>|off`, desc: 'Set custom welcome image URL used when a member joins (requires welcome on).' },
             fancy: { usage: `${effectivePrefix}fancy <number> <text>`, desc: 'Convert text into a fancy unicode style (1 to available styles).' },
             gstatus: { usage: `${effectivePrefix}gstatus [all|link|jid] [caption]`, desc: 'Post media or text as group status. Reply to image/video/audio/text or provide caption. all = every group.' } };
