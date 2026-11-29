@@ -23,22 +23,22 @@ export default async (context) => {
                 if (isEnabled) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode already ON, genius. 👻 Bot auto-deletes commands + replies after 3s.') });
+                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode already ON, genius. 👻 Bot works silently — actions happen, zero messages sent.') });
                 }
                 await updateSetting('stealth', true);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
-                return await client.sendMessage(m.chat, { text: fmt('Stealth Mode: *ON 👻* — commands vanish after 3s. Ghost mode activated.') });
+                return await client.sendMessage(m.chat, { text: fmt('Stealth Mode: *ON 👻* — bot still deletes, kicks and moderates, but sends no messages. Ghost mode activated.') });
             }
 
             if (_OFF.has(value)) {
                 if (!isEnabled) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode already OFF, clown. 💡 Messages stay.') });
+                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode already OFF, clown. 💡 Bot replies normally.') });
                 }
                 await updateSetting('stealth', false);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
-                return await client.sendMessage(m.chat, { text: fmt('Stealth Mode: *OFF 💡* — messages stick around like an ex.') });
+                return await client.sendMessage(m.chat, { text: fmt('Stealth Mode: *OFF 💡* — bot talks again like normal.') });
             }
 
           await client.sendMessage(m.chat, { react: { text: '📋', key: m.reactKey } });
