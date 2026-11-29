@@ -65,7 +65,7 @@ export default async (context) => {
 
         const stickerResult = new Sticker(tempFile, {
             pack: pushname || 'ᅠᅠᅠᅠ',
-            author: pushname || '𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧',
+            author: '',
             type: StickerTypes.FULL,
             categories: ['🤩', '🎉'],
             id: '12345',

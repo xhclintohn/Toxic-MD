@@ -36,8 +36,10 @@ async function downloadMedia(mediaMsg, type, fallback) {
         if (buffer.length) return buffer;
     } catch {}
     if (typeof fallback === 'function') {
-        const buffer = await fallback();
-        if (buffer && buffer.length) return buffer;
+        try {
+            const buffer = await fallback();
+            if (buffer && buffer.length) return buffer;
+        } catch {}
     }
     return null;
 }
@@ -102,9 +104,11 @@ async function muxAudio(videoBuffer, audioBuffer) {
         await fs.promises.writeFile(aIn, audioBuffer);
         await execFileAsync(ffmpegBin(), [
             '-y',
+            '-stream_loop', '-1',
             '-i', vIn,
             '-i', aIn,
-            '-c:v', 'copy',
+            '-c:v', 'libx264',
+            '-pix_fmt', 'yuv420p',
             '-c:a', 'aac',
             '-shortest',
             '-movflags', '+faststart',
@@ -189,14 +193,16 @@ export default {
                 }
             }
 
+            const statusKey = statusMsg?.key || (typeof statusMsg === 'string' ? { remoteJid: m.chat, fromMe: true, id: statusMsg } : null);
+
             if (!videoBuffer) {
-                await client.sendMessage(m.chat, { delete: statusMsg.key });
+                if (statusKey) await client.sendMessage(m.chat, { delete: statusKey }).catch(() => {});
                 await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
                 return sendInteractive(client, m, `╭─❏ 「 FAILED」
 │ Failed to download. Your media is\n│ as inaccessible as common sense.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
             }
 
-            await client.sendMessage(m.chat, { delete: statusMsg.key });
+            if (statusKey) await client.sendMessage(m.chat, { delete: statusKey }).catch(() => {});
             await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
             await client.sendMessage(m.chat, { video: videoBuffer, caption: `╭─❏ 「 TO VIDEO」
 │ Behold, your "video".\n╰───────────────\n> ©𝐏𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧` });

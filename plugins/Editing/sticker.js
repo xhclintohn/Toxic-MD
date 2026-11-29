@@ -96,7 +96,7 @@ export default async (context) => {
 
                 const sticker = new Sticker(buffer, {
                     pack: packname || 'Toxic-MD',
-                    author: '𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧 [dev]',
+                    author: '',
                     type: keepWhole ? StickerTypes.FULL : StickerTypes.CROPPED,
                     categories: ['🤩', '🎉'],
                     id: '12345',
