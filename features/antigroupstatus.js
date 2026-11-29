@@ -1,38 +1,64 @@
 import { getGroupSettings, addWarn, resetWarn, getWarnLimit } from '../database/config.js';
-import { resolveTargetJid } from '../lib/lidResolver.js';
+import { resolveTargetJid, resolveSenderJid } from '../lib/lidResolver.js';
 
 const DEV_NUMBER = '254114885159';
 
 const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 
-const _pNum = (p) => {
-    const phone = p.phoneNumber || p.phone_number || '';
-    if (phone) return _num(phone);
-    const base = p.id || p.jid || '';
-    if (base && !base.endsWith('@lid')) return _num(base);
-    return _num(p.lid || base);
+const _idsOf = (p) => {
+    const ids = new Set();
+    for (const v of [p?.phoneNumber, p?.phone_number, p?.pn, p?.id, p?.jid, p?.lid]) {
+        const n = _num(v);
+        if (n) ids.add(n);
+    }
+    return ids;
 };
 
 const isDevJid = (jid) => _num(jid) === DEV_NUMBER;
 
 const fmt = (msg) => `╭─❏ 「 ANTIGROUPSTATUS 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
-function isGroupStatusMessage(msg) {
-    if (!msg) return false;
-    const candidates = [
-        msg.extendedTextMessage, msg.imageMessage, msg.videoMessage,
-        msg.documentMessage, msg.audioMessage, msg.stickerMessage
-    ];
-    for (const c of candidates) {
-        if (c?.contextInfo?.isGroupStatus === true) return true;
+const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'deviceSentMessage', 'documentWithCaptionMessage'];
+const CONTENT_KEYS = ['extendedTextMessage', 'imageMessage', 'videoMessage', 'documentMessage', 'audioMessage', 'stickerMessage'];
+
+function _unwrapLayers(msg) {
+    const layers = [];
+    let cur = msg;
+    for (let i = 0; i < 6 && cur && typeof cur === 'object'; i++) {
+        layers.push(cur);
+        let inner = null;
+        for (const w of WRAPPERS) {
+            if (cur[w]?.message) { inner = cur[w].message; break; }
+        }
+        if (!inner) break;
+        cur = inner;
     }
-    return msg.contextInfo?.isGroupStatus === true;
+    return layers;
 }
 
-export default async (client, m) => {
+function _hasGroupStatusMarker(content) {
+    if (!content || typeof content !== 'object') return false;
+    if (content.contextInfo?.isGroupStatus === true) return true;
+    for (const k of CONTENT_KEYS) {
+        if (content[k]?.contextInfo?.isGroupStatus === true) return true;
+    }
+    return false;
+}
+
+export function isGroupStatusMessage(msg) {
+    if (!msg || typeof msg !== 'object') return false;
+    for (const layer of _unwrapLayers(msg)) {
+        if (layer.groupStatusMessageV2 || layer.groupStatusMessage) return true;
+        if (_hasGroupStatusMarker(layer)) return true;
+    }
+    return false;
+}
+
+export default async (client, m, Owner = false) => {
     try {
         if (!m || !m.chat || !m.chat.endsWith('@g.us')) return;
         if (m.key?.fromMe) return;
+        if (Owner) return;
         if (isDevJid(m.sender)) return;
 
         const groupSettings = await getGroupSettings(m.chat);
@@ -42,19 +68,23 @@ export default async (client, m) => {
         if (!isGroupStatusMessage(m.message)) return;
 
         const groupMetadata = await client.groupMetadata(m.chat);
-        const sender = resolveTargetJid(m.sender, groupMetadata.participants);
+        const participants = groupMetadata.participants || [];
+
+        let sender = await resolveSenderJid(m.sender, m.chat, client, m.key).catch(() => null);
+        if (!sender || String(sender).endsWith('@lid')) {
+            sender = resolveTargetJid(m.sender, participants) || sender || m.sender;
+        }
         if (!sender) return;
 
-        const senderNum = _num(sender);
-        const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
-        const botNum = _num(botRaw);
-
-        const isAdmin = groupMetadata.participants.some(p => _pNum(p) === senderNum && (p.admin === 'admin' || p.admin === 'superadmin'));
-        const isBotAdmin = groupMetadata.participants.some(p => _pNum(p) === botNum && (p.admin === 'admin' || p.admin === 'superadmin'));
+        const senderIds = new Set([m.sender, m.key?.participant, m.key?.participantAlt, sender].map(_num).filter(Boolean));
+        const botIds = new Set([client.user?.id, client.user?.lid].map(_num).filter(Boolean));
+        const _isAdminP = (p) => p.admin === 'admin' || p.admin === 'superadmin';
+        const isAdmin = participants.some(p => _isAdminP(p) && [..._idsOf(p)].some(n => senderIds.has(n)));
+        const isBotAdmin = participants.some(p => _isAdminP(p) && [..._idsOf(p)].some(n => botIds.has(n)));
 
         if (isAdmin) return;
 
-        const username = senderNum || sender.split('@')[0];
+        const username = _num(sender) || sender.split('@')[0];
 
         if (!isBotAdmin) {
             await client.sendMessage(m.chat, {
@@ -64,14 +94,22 @@ export default async (client, m) => {
         }
 
         try {
-            await client.sendMessage(m.chat, {
-                delete: {
-                    remoteJid: m.chat,
-                    fromMe: false,
+            if (typeof client.deleteGroupStatus === 'function') {
+                await client.deleteGroupStatus(m.chat, {
                     id: m.key.id,
-                    participant: m.key.participant || m.sender
-                }
-            });
+                    participant: m.key.participant || m.sender,
+                    fromMe: false
+                });
+            } else {
+                await client.sendMessage(m.chat, {
+                    delete: {
+                        remoteJid: m.chat,
+                        fromMe: false,
+                        id: m.key.id,
+                        participant: m.key.participant || m.sender
+                    }
+                });
+            }
         } catch {}
 
         if (mode === 'delete' || mode === 'on') {
