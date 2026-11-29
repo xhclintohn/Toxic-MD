@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.29
+
+- **Antigroupstatus actually works now** — group statuses are detected properly (they arrive wrapped, and in LID groups too) and deleted for real using the new fork `deleteGroupStatus`. Needs toxic-baileys 1.9.2 — run `.update` first.
+- **Stealth reworked** — with stealth on, the bot still executes everything (deletes, kicks, moderation) but sends no messages. `.stealth off` confirms as usual.
+- New **`.approve <code>`** — approve join requests by country code (e.g. `.approve 254`, multiple codes allowed).
+- New **`.approverandom <amount>`** — approve that many random pending join requests.
+- New **`.lookup`** — reply to or tag someone (or give a number) to see their username, name, LID, JID and phone. Aliases: `.stalk`, `.userinfo`.
+- **`.vote` fixed** — it was shadowed by `.poll`'s alias, and votes weren't counting (needs toxic-baileys 1.9.2 for the vote fix).
+- **`.gstatus` count** — `.gstatus 3 <group link or JID> <text>` posts a group status 3 times when posting remotely. Text group statuses now show link previews (needs toxic-baileys 1.9.2).
+- **Antilink fixed in LID groups** — it no longer claims the bot isn't admin when it is.
+- **`.sticker` / `.take`** now write only the pack name on stickers (no double name).
+- **`.tomp4`** hardened — converting audio stickers no longer fails at the cleanup step, and the video loops to match the audio length.
+
 ## 1.2.28
 
 - `.play` hardened: yt-dlp now uses the `default,tv_embedded` player clients and auto-retries when YouTube throws the "not a bot" check, API calls retry once when a provider rate-limits, and the faa search path was fixed (it was returning the watch page instead of a download link).
