@@ -755,6 +755,7 @@ export default async (client, m, chatUpdate, store) => {
             const senderNum = _resolveNum(m.sender);
             const botNumP = _resolveNum(botNumber);
             const _senderLidNum = m.sender?.endsWith('@lid') ? _lidNumFn(m.sender) : '';
+            const _botLidNum = _lidNumFn(client.user?.lid || '');
             for (const p of participants) {
                 const pJid = p.id || p.jid || '';
                 const pLid = p.lid || '';
@@ -765,8 +766,9 @@ export default async (client, m, chatUpdate, store) => {
                 const isAdminRole = p.admin === 'admin' || p.admin === 'superadmin';
                 const senderMatchPhone = _numMatch(pNum, senderNum);
                 const senderMatchLid = _senderLidNum && pLidNum && _senderLidNum === pLidNum;
+                const botMatchLid = _botLidNum && pLidNum && _botLidNum === pLidNum;
                 if (isAdminRole && (senderMatchPhone || senderMatchLid)) isAdmin = true;
-                if (isAdminRole && _numMatch(pNum, botNumP)) isBotAdmin = true;
+                if (isAdminRole && (_numMatch(pNum, botNumP) || botMatchLid)) isBotAdmin = true;
             }
             const lastRecheck = _botAdminRecheckAt.get(m.chat) || 0;
             if (!isBotAdmin && m.isGroup && participants.length > 0 && Date.now() - lastRecheck >= BOT_ADMIN_RECHECK_MS) {
@@ -781,8 +783,10 @@ export default async (client, m, chatUpdate, store) => {
                         const pPhone = p.phoneNumber || p.phone_number || p.pn || '';
                         const pPn = pPhone ? String(pPhone).replace(/\D/g, '') : '';
                         const pNum = pPn || _resolveNum(pJid) || _resolveNum(pLid);
+                        const pLidNum = pJid.endsWith('@lid') ? _lidNumFn(pJid) : (pLid ? _lidNumFn(pLid) : '');
+                        const botMatchLid = _botLidNum && pLidNum && _botLidNum === pLidNum;
                         const isAdminRole = p.admin === 'admin' || p.admin === 'superadmin';
-                        if (isAdminRole && _numMatch(pNum, botNumP)) { isBotAdmin = true; break; }
+                        if (isAdminRole && (_numMatch(pNum, botNumP) || botMatchLid)) { isBotAdmin = true; break; }
                     }
                 } catch {}
             }
@@ -875,6 +879,24 @@ export default async (client, m, chatUpdate, store) => {
         }
 
         const isStealthOn = stealth === 'true' || stealth === true;
+        if (!client._stealthGate) {
+            client._stealthGate = true;
+            const _realSend = client.sendMessage.bind(client);
+            client.sendMessage = async function (jid, content, options) {
+                if (client._stealthOn && !(content && content.delete)) {
+                    return { key: { remoteJid: jid, fromMe: true, id: 'STEALTH' }, message: content };
+                }
+                return _realSend(jid, content, options);
+            };
+            const _realRelay = client.relayMessage.bind(client);
+            client.relayMessage = async function (jid, message, options) {
+                if (client._stealthOn) {
+                    return options?.messageId || 'STEALTH';
+                }
+                return _realRelay(jid, message, options);
+            };
+        }
+        client._stealthOn = isStealthOn;
         if (isStealthOn) {
             if (commandName === 'stealth' && cmd) {
                 const stCtx = {
@@ -888,6 +910,7 @@ export default async (client, m, chatUpdate, store) => {
                 };
                 stCtx._finalReact = null;
                 const _origSendSt = client.sendMessage.bind(client);
+                client._stealthOn = false;
                 client.sendMessage = async function (jid, content, options) {
                     try {
                         if (content && content.react && content.react.text && m.reactKey) {
@@ -905,8 +928,8 @@ export default async (client, m, chatUpdate, store) => {
                 } finally {
                     client.sendMessage = _origSendSt;
                 }
+                return;
             }
-            return;
         }
 
         const _rT = new Set(['w', 'wow', 'xd', 'p', 'uhm']);
@@ -953,7 +976,7 @@ export default async (client, m, chatUpdate, store) => {
                 antisticker(client, m).catch(e => console.log('❌ [ANTISTICKER]:', e.message)),
                 antispam(client, m).catch(e => console.log('❌ [ANTISPAM]:', e.message)),
                 antibadword(client, m).catch(e => console.log('❌ [ANTIBADWORD]:', e.message)),
-                antigroupstatus(client, m).catch(e => console.log('❌ [ANTIGROUPSTATUS]:', e.message)),
+                antigroupstatus(client, m, Owner).catch(e => console.log('❌ [ANTIGROUPSTATUS]:', e.message)),
                 antilinkgc(client, m).catch(e => console.log('❌ [ANTILINKGC]:', e.message)),
             );
         }
