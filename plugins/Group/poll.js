@@ -3,7 +3,7 @@ const polls = new Map();
 
 export default {
     name: 'poll',
-    alias: ['createpoll', 'vote'],
+    alias: ['createpoll'],
     description: 'Create a group poll',
     run: async (context) => {
         const { client, m } = context;

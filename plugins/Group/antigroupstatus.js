@@ -32,7 +32,7 @@ export default {
                 current === 'delete' ? 'DELETE 🗑️' : 'OFF ❌';
             await client.sendMessage(m.chat, { react: { text: '📋', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, fmt(
-                `Status: *${modeLabel}*\n│ \n│ Detects messages posted as a "group\n│ status" via ${prefix}gstatus and\n│ punishes non-admins who post one.\n│ \n│ Usage:\n│ *${prefix}antigroupstatus warn*   → warn first, kick on repeat\n│ *${prefix}antigroupstatus kick*   → delete + instant kick\n│ *${prefix}antigroupstatus delete* → delete only, no punishment\n│ *${prefix}antigroupstatus off*    → disable`
+                `Status: *${modeLabel}*\n│ \n│ Watches this group for group\n│ statuses and punishes non-admins\n│ who post one.\n│ \n│ Usage:\n│ *${prefix}antigroupstatus warn*   → warn first, kick on repeat\n│ *${prefix}antigroupstatus kick*   → delete + instant kick\n│ *${prefix}antigroupstatus delete* → delete only, no punishment\n│ *${prefix}antigroupstatus off*    → disable`
             ));
         }
 

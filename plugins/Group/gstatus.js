@@ -213,6 +213,7 @@ export default {
 
       let targetGroupJid = null;
       let inlineText = null;
+      let postCount = 1;
 
       if (IsGroup) {
         targetGroupJid = m.chat;
@@ -221,12 +222,18 @@ export default {
         if (!afterCmd) {
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
           return client.sendMessage(m.chat, {
-            text: `╭─❏ 「 GROUP STATUS 」\n│ Reply to media and provide a group link or JID.\n│ Example:\n│ ${prefix}gstatus https://chat.whatsapp.com/xxxxx\n│ ${prefix}gstatus 120363@g.us\n│ ${prefix}gstatus all Caption — send to ALL groups\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
+            text: `╭─❏ 「 GROUP STATUS 」\n│ Reply to media and provide a group link or JID.\n│ Example:\n│ ${prefix}gstatus https://chat.whatsapp.com/xxxxx\n│ ${prefix}gstatus 120363@g.us\n│ ${prefix}gstatus 3 120363@g.us <text/link> — post 3 times\n│ ${prefix}gstatus all Caption — send to ALL groups\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
           });
         }
         const p = parts;
-        const input = p[0];
-        const rest = p.slice(1).join(' ').trim();
+        let input = p[0];
+        let restParts = p.slice(1);
+        if (/^\d+$/.test(p[0] || '') && p[1] && (p[1].includes('@g.us') || p[1].includes('chat.whatsapp.com'))) {
+          postCount = Math.min(parseInt(p[0], 10) || 1, 50);
+          input = p[1];
+          restParts = p.slice(2);
+        }
+        const rest = restParts.join(' ').trim();
 
         if (input.includes('chat.whatsapp.com')) {
           let code;
@@ -342,11 +349,21 @@ export default {
         }
       }
 
-      await _sendStatusToGroup(client, targetGroupJid, mediaType, buffer, caption, mediaAttrs);
+      let posted = 0;
+      let postError = null;
+      for (let i = 0; i < postCount; i++) {
+        try {
+          await _sendStatusToGroup(client, targetGroupJid, mediaType, buffer, caption, mediaAttrs);
+          posted++;
+        } catch (e) { postError = e; break; }
+        if (i < postCount - 1) await new Promise(r => setTimeout(r, 700));
+      }
+      if (!posted && postError) throw postError;
 
       await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
       if (!IsGroup) {
-        await client.sendMessage(m.chat, { text: _fmt('✅ Status posted to group!') });
+        const countNote = postCount > 1 ? ` (${posted}/${postCount} posted${postError ? ', stopped: ' + postError.message : ''})` : '';
+        await client.sendMessage(m.chat, { text: _fmt('✅ Status posted to group!' + countNote) });
       }
 
     } catch (error) {
