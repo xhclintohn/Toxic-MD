@@ -93,26 +93,46 @@ export default {
 
         let approved = 0;
         let failed = 0;
-        const approvedList = [];
+        const approvedReqs = [];
 
-        for (const req of picks) {
+        const BATCH = 50;
+        for (let i = 0; i < picks.length; i += BATCH) {
+            const chunk = picks.slice(i, i + BATCH);
+            let results = null;
             try {
-                const res = await client.groupRequestParticipantsUpdate(m.chat, [req.jid], 'approve');
-                const status = res?.[0]?.status;
-                if (status && status !== '200') { failed++; continue; }
-                approved++;
-                const phone = await _requestPhone(client, req);
-                if (phone) approvedList.push('+' + phone);
-            } catch {
-                failed++;
+                results = await client.groupRequestParticipantsUpdate(m.chat, chunk.map(req => req.jid), 'approve');
+            } catch {}
+            if (Array.isArray(results)) {
+                const byJid = new Map(results.map(r => [r.jid, r.status]));
+                for (const req of chunk) {
+                    const status = byJid.get(req.jid);
+                    if (status && status !== '200') { failed++; continue; }
+                    approved++;
+                    approvedReqs.push(req);
+                }
+            } else {
+                for (const req of chunk) {
+                    try {
+                        const res = await client.groupRequestParticipantsUpdate(m.chat, [req.jid], 'approve');
+                        const status = res?.[0]?.status;
+                        if (status && status !== '200') { failed++; continue; }
+                        approved++;
+                        approvedReqs.push(req);
+                    } catch {
+                        failed++;
+                    }
+                }
             }
         }
+
+        const phones = await Promise.all(approvedReqs.slice(0, 10).map(req => _requestPhone(client, req).catch(() => '')));
+        const approvedList = phones.filter(Boolean).map(p => '+' + p);
 
         await client.sendMessage(m.chat, { react: { text: approved ? '✅' : '❌', key: m.reactKey } }).catch(() => {});
 
         const remaining = responseList.length - approved;
-        const shown = approvedList.slice(0, 10);
-        const extra = approvedList.length > shown.length ? `\n│ …and ${approvedList.length - shown.length} more` : '';
+        const shown = approvedList;
+        const extra = approved > shown.length ? `\n│ …and ${approved - shown.length} more` : '';
         return sendInteractive(client, m, fmt(
             `✅ Approved *${approved}* random request${approved === 1 ? '' : 's'}${shown.length ? `:\n│ ${shown.join('\n│ ')}${extra}` : ''}${failed ? `\n│ ❌ ${failed} failed to approve` : ''}${remaining > 0 ? `\n│ ⏳ ${remaining} still pending` : ''}`
         ));

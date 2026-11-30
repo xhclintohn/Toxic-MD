@@ -84,12 +84,13 @@ export default {
         let others = 0;
         let unknown = 0;
 
-        for (const req of responseList) {
-            const phone = await _requestPhone(client, req);
-            if (!phone) { unknown++; continue; }
+        const phones = await Promise.all(responseList.map(req => _requestPhone(client, req).catch(() => '')));
+        responseList.forEach((req, i) => {
+            const phone = phones[i];
+            if (!phone) { unknown++; return; }
             if (codes.some(c => phone.startsWith(c))) matched.push({ req, phone });
             else others++;
-        }
+        });
 
         if (!matched.length) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
@@ -102,15 +103,33 @@ export default {
         let failed = 0;
         const approvedList = [];
 
-        for (const { req, phone } of matched) {
+        const BATCH = 50;
+        for (let i = 0; i < matched.length; i += BATCH) {
+            const chunk = matched.slice(i, i + BATCH);
+            let results = null;
             try {
-                const res = await client.groupRequestParticipantsUpdate(m.chat, [req.jid], 'approve');
-                const status = res?.[0]?.status;
-                if (status && status !== '200') { failed++; continue; }
-                approved++;
-                approvedList.push('+' + phone);
-            } catch {
-                failed++;
+                results = await client.groupRequestParticipantsUpdate(m.chat, chunk.map(({ req }) => req.jid), 'approve');
+            } catch {}
+            if (Array.isArray(results)) {
+                const byJid = new Map(results.map(r => [r.jid, r.status]));
+                for (const { req, phone } of chunk) {
+                    const status = byJid.get(req.jid);
+                    if (status && status !== '200') { failed++; continue; }
+                    approved++;
+                    approvedList.push('+' + phone);
+                }
+            } else {
+                for (const { req, phone } of chunk) {
+                    try {
+                        const res = await client.groupRequestParticipantsUpdate(m.chat, [req.jid], 'approve');
+                        const status = res?.[0]?.status;
+                        if (status && status !== '200') { failed++; continue; }
+                        approved++;
+                        approvedList.push('+' + phone);
+                    } catch {
+                        failed++;
+                    }
+                }
             }
         }
 
