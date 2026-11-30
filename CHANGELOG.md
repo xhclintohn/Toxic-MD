@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.30
+
+- **`.approve` / `.approverandom` are fast now** — requests are approved 50 at a time instead of one by one, so a big pending list clears in seconds.
+- **Anti features fixed in LID groups** — antisticker, antibadword, antibot, antiforeign, antispam, antistatusmention and antilinkgc no longer misread LID admins or the bot itself as non-admins (same fix antilink got in 1.2.29).
+
 ## 1.2.29
 
 - **Antigroupstatus actually works now** — group statuses are detected properly (they arrive wrapped, and in LID groups too) and deleted for real using the new fork `deleteGroupStatus`. Needs toxic-baileys 1.9.2 — run `.update` first.
