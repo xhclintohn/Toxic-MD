@@ -5,13 +5,18 @@ const DEV_NUMBER = '254114885159';
 
 const cleanNum = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 
-const _pNum = (p) => {
-    if (typeof p === 'string') return cleanNum(p);
-    const phone = p.phoneNumber || p.phone_number || '';
-    if (phone) return cleanNum(phone);
-    const base = p.id || p.jid || '';
-    if (base && !base.endsWith('@lid')) return cleanNum(base);
-    return cleanNum(p.lid || base);
+const _idSet = (p) => {
+    const ids = new Set();
+    if (typeof p === 'string') {
+        const n = cleanNum(p);
+        if (n) ids.add(n);
+        return ids;
+    }
+    for (const v of [p.phoneNumber, p.phone_number, p.pn, p.id, p.jid, p.lid]) {
+        const n = cleanNum(v || '');
+        if (n) ids.add(n);
+    }
+    return ids;
 };
 
 const extractJid = (p) => {
@@ -33,8 +38,11 @@ export default async (client, event) => {
         const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
         const botNum = cleanNum(botRaw);
 
+        const botIds = new Set([botNum, cleanNum(client.user?.lid || '')].filter(Boolean));
         const isBotAdmin = metadata.participants.some(p => {
-            return _pNum(p) === botNum && (p.admin === 'admin' || p.admin === 'superadmin');
+            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
+            const ids = _idSet(p);
+            return [...botIds].some(n => ids.has(n));
         });
 
         if (!isBotAdmin) return;

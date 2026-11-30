@@ -6,12 +6,13 @@ const fmt = (msg) => `╭─❏ 「 ANTISTATUSMENTION 」
 
 const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 
-const _pNum = (p) => {
-    const phone = p.phoneNumber || p.phone_number || '';
-    if (phone) return _num(phone);
-    const base = p.id || p.jid || '';
-    if (base && !base.endsWith('@lid')) return _num(base);
-    return _num(p.lid || base);
+const _idSet = (p) => {
+    const ids = new Set();
+    for (const v of [p.phoneNumber, p.phone_number, p.pn, p.id, p.jid, p.lid]) {
+        const n = _num(v || '');
+        if (n) ids.add(n);
+    }
+    return ids;
 };
 
 export default async (client, m) => {
@@ -36,11 +37,17 @@ export default async (client, m) => {
         const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
         const botNum = _num(botRaw);
 
+        const senderIds = new Set([senderNum, _num(m.sender), _num(m.key?.participant), _num(m.key?.participantAlt)].filter(Boolean));
+        const botIds = new Set([botNum, _num(client.user?.lid)].filter(Boolean));
         const isAdmin = groupMetadata.participants.some(p => {
-            return _pNum(p) === senderNum && (p.admin === 'admin' || p.admin === 'superadmin');
+            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
+            const ids = _idSet(p);
+            return [...senderIds].some(n => ids.has(n));
         });
         const isBotAdmin = groupMetadata.participants.some(p => {
-            return _pNum(p) === botNum && (p.admin === 'admin' || p.admin === 'superadmin');
+            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
+            const ids = _idSet(p);
+            return [...botIds].some(n => ids.has(n));
         });
 
         const username = senderNum || sender.split('@')[0];
