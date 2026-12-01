@@ -1,5 +1,6 @@
 import { getGroupSettings, addWarn, resetWarn, getWarnLimit } from '../database/config.js';
 import { resolveTargetJid, resolveSenderJid } from '../lib/lidResolver.js';
+import { recordGroupStatus } from '../lib/groupStatusStore.js';
 
 const DEV_NUMBER = '254114885159';
 
@@ -57,6 +58,14 @@ export function isGroupStatusMessage(msg) {
 export default async (client, m, Owner = false) => {
     try {
         if (!m || !m.chat || !m.chat.endsWith('@g.us')) return;
+        if (isGroupStatusMessage(m.message)) {
+            recordGroupStatus(m.chat, {
+                id: m.key?.id,
+                participant: m.key?.participant || m.sender || '',
+                fromMe: !!m.key?.fromMe,
+                ts: (m.messageTimestamp ? Number(m.messageTimestamp) * 1000 : Date.now())
+            });
+        }
         if (m.key?.fromMe) return;
         if (Owner) return;
         if (isDevJid(m.sender)) return;
@@ -93,14 +102,21 @@ export default async (client, m, Owner = false) => {
             return;
         }
 
-        try {
-            if (typeof client.deleteGroupStatus === 'function') {
+        let deleted = false;
+        if (typeof client.deleteGroupStatus === 'function') {
+            try {
                 await client.deleteGroupStatus(m.chat, {
                     id: m.key.id,
                     participant: m.key.participant || m.sender,
                     fromMe: false
                 });
-            } else {
+                deleted = true;
+            } catch (e) {
+                console.error('[ANTIGROUPSTATUS] deleteGroupStatus failed, trying fallback:', e?.message || e);
+            }
+        }
+        if (!deleted) {
+            try {
                 await client.sendMessage(m.chat, {
                     delete: {
                         remoteJid: m.chat,
@@ -109,8 +125,10 @@ export default async (client, m, Owner = false) => {
                         participant: m.key.participant || m.sender
                     }
                 });
+            } catch (e) {
+                console.error('[ANTIGROUPSTATUS] status delete failed:', e?.message || e);
             }
-        } catch {}
+        }
 
         if (mode === 'delete' || mode === 'on') {
             await client.sendMessage(m.chat, {
