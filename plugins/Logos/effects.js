@@ -32,6 +32,18 @@ const EFFECTS = [
     { id: 'blackpinkstyle', name: 'blackpinkstyle', aliases: ['bpstyle', 'kpopstyle', 'kpop'], label: 'BLACKPINK STYLE', desc: 'Generate Blackpink style text' },
     { id: 'deletingtext', name: 'erasertext', aliases: ['deletingtext', 'erasetext', 'eraser'], label: 'ERASER DELETING', desc: 'Generate eraser deleting text effect' },
     { id: 'cartoonstyle', name: 'cartoonstyle', aliases: ['cartoontext', 'graffitistyle', 'cartoon', 'graffiti'], label: 'CARTOON GRAFFITI', desc: 'Generate cartoon graffiti text' },
+    { id: 'angelwing', name: 'angelwing', aliases: ['angelwings', 'wingtext'], label: 'ANGEL WING', desc: 'Generate angel wing text effect' },
+    { id: 'jokeravatar', name: 'jokerlogo', aliases: ['jokeravatar', 'joker'], label: 'JOKER AVATAR', desc: 'Generate joker style avatar logo' },
+    { id: 'avengerslogo', name: 'avengerslogo', aliases: ['avengers', 'avengerlogo'], label: 'AVENGERS LOGO 3D', desc: 'Generate avengers style 3D logo' },
+    { id: 'wolflogo', name: 'wolflogo', aliases: ['wolfavatar', 'galaxywolf'], label: 'WOLF GALAXY LOGO', desc: 'Generate wolf galaxy avatar logo' },
+    { id: 'dragonfire', name: 'dragonfire', aliases: ['firedragon'], label: 'DRAGON FIRE', desc: 'Generate dragon fire text effect' },
+    { id: 'dragonsteel', name: 'dragonsteel', aliases: ['steeldragon'], label: 'DRAGON STEEL', desc: 'Generate dragon steel text effect' },
+    { id: 'icetext', name: 'icetext', aliases: ['iceeffect', 'frozen'], label: 'ICE TEXT', desc: 'Generate ice text effect' },
+    { id: 'halloweenfire', name: 'halloweenfire', aliases: ['halloween', 'firehalloween'], label: 'HALLOWEEN FIRE', desc: 'Generate halloween fire text effect' },
+    { id: 'blueneon', name: 'blueneon', aliases: ['neonblue'], label: 'BLUE NEON', desc: 'Generate blue neon text effect' },
+    { id: 'bluelogo', name: 'bluelogo', aliases: ['blueneonlogo'], label: 'BLUE NEON LOGO', desc: 'Generate blue neon logo' },
+    { id: 'neontext', name: 'neontext', aliases: ['neoneffect', 'neon'], label: 'NEON TEXT', desc: 'Generate neon text effect' },
+    { id: 'fireworktext', name: 'fireworktext', aliases: ['firework', 'fireworks'], label: 'FIREWORK TEXT', desc: 'Generate firework text effect' },
 ];
 
 const built = [];
