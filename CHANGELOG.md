@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.31
+
+- New **`.deletegcstatus`** (aliases `.delgcstatus`, `.delgcst`, `.dgs`, `.dgc`) — deletes every group status the bot has seen in a group. Use it inside the group, or remotely with `.dgc <group JID>`. Admins only. Statuses posted while the bot was offline can't be swept (it only knows what it saw, kept for 24h).
+- **Antigroupstatus delete hardened** — if the fork delete ever fails, it now falls back to a normal delete and logs the failure instead of failing silently. All modes (delete/warn/kick) delete the status first.
+- **Downloader proxies actually rotate now** — when a direct request is blocked or dead (e.g. your host's IP is flagged), API calls and media downloads retry through up to 3 rotating proxies from the pool. API keys are never sent through free proxies.
+- **Logos fixed** — 8 logo commands were failing with "Unknown effect" (hackerneon, greenneon, colorfulneon, gradientlogo, papercut, 1917text, texteffect, lighteffect). All work now, and the logo engine handles style options and two-line effects properly.
+- **12 new logos** — `.angelwing`, `.jokerlogo`, `.avengerslogo`, `.wolflogo`, `.dragonfire`, `.dragonsteel`, `.icetext`, `.halloweenfire`, `.blueneon`, `.bluelogo`, `.neontext`, `.fireworktext`. See `.logomenu` for the full list.
+- **`.pair` fixed** — pairing no longer fails with "Logged out" after you enter the code (needs toxic-baileys 1.9.3 — run `.update` first).
+
 ## 1.2.30
 
 - **`.approve` / `.approverandom` are fast now** — requests are approved 50 at a time instead of one by one, so a big pending list clears in seconds.
