@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.32
+
+- **Antigroupstatus no longer punishes people who LIKE a group status** — likes (reactions) travel the same status channel as real statuses and were being mistaken for status posts, so anyone who reacted got deleted/warned/kicked. The detector now unwraps to the real content and ignores reactions, deletes, poll votes and event responses. Real group statuses are still caught as before.
+
 ## 1.2.31
 
 - New **`.deletegcstatus`** (aliases `.delgcstatus`, `.delgcst`, `.dgs`, `.dgc`) — deletes every group status the bot has seen in a group. Use it inside the group, or remotely with `.dgc <group JID>`. Admins only. Statuses posted while the bot was offline can't be swept (it only knows what it saw, kept for 24h).
