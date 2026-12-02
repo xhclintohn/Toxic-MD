@@ -21,6 +21,21 @@ const fmt = (msg) => `╭─❏ 「 ANTIGROUPSTATUS 」\n│ ${msg}\n╰──�
 
 const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'deviceSentMessage', 'documentWithCaptionMessage'];
 const CONTENT_KEYS = ['extendedTextMessage', 'imageMessage', 'videoMessage', 'documentMessage', 'audioMessage', 'stickerMessage'];
+const GROUP_STATUS_WRAPPERS = ['groupStatusMessageV2', 'groupStatusMessage'];
+const NON_STATUS_CONTENT = ['reactionMessage', 'protocolMessage', 'pollUpdateMessage', 'eventResponseMessage'];
+
+function _innermostContent(msg) {
+    let cur = msg;
+    for (let i = 0; i < 8 && cur && typeof cur === 'object'; i++) {
+        let inner = null;
+        for (const w of [...WRAPPERS, ...GROUP_STATUS_WRAPPERS]) {
+            if (cur[w]?.message) { inner = cur[w].message; break; }
+        }
+        if (!inner) break;
+        cur = inner;
+    }
+    return cur;
+}
 
 function _unwrapLayers(msg) {
     const layers = [];
@@ -48,6 +63,8 @@ function _hasGroupStatusMarker(content) {
 
 export function isGroupStatusMessage(msg) {
     if (!msg || typeof msg !== 'object') return false;
+    const inner = _innermostContent(msg);
+    if (inner && NON_STATUS_CONTENT.some((k) => inner[k])) return false;
     for (const layer of _unwrapLayers(msg)) {
         if (layer.groupStatusMessageV2 || layer.groupStatusMessage) return true;
         if (_hasGroupStatusMarker(layer)) return true;
