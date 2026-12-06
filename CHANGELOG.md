@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.33
+
+- **Autolike works again** — the bot was sending status reactions in a form WhatsApp silently drops (wrong addressing mode / mixed LID + phone-number recipients), so statuses got viewed but never liked. Fixed in toxic-baileys 1.9.5 — run `.update` first, then `.autolike on`.
+- **`.autolike enable` no longer turns autolike OFF** — only the exact word `on` used to enable it; `enable`, `yes`, `true`, `start` and friends now work as expected.
+
 ## 1.2.32
 
 - **Antigroupstatus no longer punishes people who LIKE a group status** — likes (reactions) travel the same status channel as real statuses and were being mistaken for status posts, so anyone who reacted got deleted/warned/kicked. The detector now unwraps to the real content and ignores reactions, deletes, poll votes and event responses. Real group statuses are still caught as before.
