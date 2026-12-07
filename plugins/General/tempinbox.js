@@ -29,7 +29,7 @@ export default {
 
             if (total === 0) {
                 return sendInteractive(client, m, `╭─❏ 「 Tᴇᴍᴘ Iɴʙᴏx」
-│ Inbox is empty, genius.
+│ Inbox is empty.
 │ No emails yet.
 │ Use your temp email somewhere
 │ and check back.

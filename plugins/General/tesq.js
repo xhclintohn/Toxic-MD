@@ -2,8 +2,8 @@ import { randomUUID } from 'crypto';
 import { sendInteractive } from '../../lib/sendInteractive.js';
 
 export default {
-    name: 'tesq',
-    alias: ['fakeai', 'metaai', 'aicode'],
+    name: 'fakeai',
+    alias: ['tesq', 'metaai', 'aicode'],
     description: 'Send a fake Meta AI styled message with code block',
     run: async (context) => {
         const { client, m, text, sendJson } = context;

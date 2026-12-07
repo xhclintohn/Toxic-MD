@@ -12,7 +12,7 @@ export default {
         if (!city) {
             return sendInteractive(client, m, `╭─❏ 「 Wᴇᴀᴛʜᴇʀ」
 │
-│ Give me a city name, genius.\n│ Usage: .weather Nairobi\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Give me a city name.\n│ Usage: .weather Nairobi\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
         try {
             await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });

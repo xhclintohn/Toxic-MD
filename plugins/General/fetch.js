@@ -72,6 +72,44 @@ function detectByMagicBytes(buf) {
     return null;
 }
 
+const TEXT_CHUNK = 60000;
+const MAX_TEXT_CHUNKS = 5;
+
+async function sendLongText(client, m, header, body) {
+    const full = header + body;
+    if (full.length <= TEXT_CHUNK) {
+        return sendInteractive(client, m, full);
+    }
+    let remaining = full;
+    let chunks = 0;
+    while (remaining.length && chunks < MAX_TEXT_CHUNKS) {
+        const part = remaining.slice(0, TEXT_CHUNK);
+        const cut = part.length === TEXT_CHUNK ? Math.max(part.lastIndexOf('\n'), TEXT_CHUNK - 5000) : part.length;
+        const send = remaining.slice(0, cut);
+        remaining = remaining.slice(cut);
+        chunks++;
+        if (chunks === 1) {
+            await sendInteractive(client, m, send);
+        } else {
+            await client.sendMessage(m.chat, { text: send });
+        }
+    }
+    if (remaining.length) {
+        await client.sendMessage(m.chat, {
+            document: Buffer.from(remaining),
+            mimetype: 'text/plain',
+            fileName: `fetch_rest_${Date.now()}.txt`,
+            caption: `╭─❏ 「 FETCH RESULT」\n│ The rest was too long to send as text, so it is in this file.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
+        });
+    }
+}
+
+function looksLikeText(buf) {
+    if (!buf || !buf.length) return false;
+    const head = buf.slice(0, 4096).toString('utf8');
+    return !head.includes('\u0000');
+}
+
 function getFilenameFromUrl(url, ext) {
     try {
         const u = new URL(url);
@@ -97,7 +135,7 @@ export default {
 
         if (!raw) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
-            return sendInteractive(client, m, `╭─❏ 「 FETCH」\n│ You forgot the URL, genius.\n│ Usage: ${prefix}fetch https://example.com\n│ Or reply to a message containing a URL.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+            return sendInteractive(client, m, `╭─❏ 「 FETCH」\n│ Send a URL with the command.\n│ Usage: ${prefix}fetch https://example.com\n│ Or reply to a message containing a URL.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         const urlMatch = raw.match(/https?:\/\/[^\s]+/i) || raw.match(/[^\s]+\.[a-z]{2,}/i);
@@ -148,8 +186,16 @@ export default {
             }
 
             const fileName = getFilenameFromUrl(targetUrl, mimeInfo?.ext || 'bin');
-            if ((!mimeInfo || mimeInfo.type === 'html') && buffer.length > 50000) {
-                mimeInfo = { type: 'document', ext: 'bin', mimetype: contentType.split(';')[0].trim() || 'application/octet-stream' };
+
+            if (!mimeInfo && !looksLikeText(buffer)) {
+                await client.sendMessage(m.chat, {
+                    document: buffer,
+                    mimetype: 'application/octet-stream',
+                    fileName,
+                    caption: `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Size: ${(buffer.length / 1024).toFixed(2)} KB\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
+                });
+                await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
+                return;
             }
 
             if (mimeInfo?.type === 'audio') {
@@ -185,36 +231,22 @@ export default {
             } else if (mimeInfo?.type === 'json') {
                 let pretty;
                 try { pretty = JSON.stringify(JSON.parse(buffer.toString()), null, 2); } catch { pretty = buffer.toString(); }
-                if (pretty.length > 3000) {
-                    await client.sendMessage(m.chat, {
-                        document: Buffer.from(pretty),
-                        mimetype: 'application/json',
-                        fileName: `fetch_${Date.now()}.json`,
-                        caption: `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: JSON (too large for text)\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
-                    });
-                } else {
-                    await sendInteractive(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: JSON\n│ \n${pretty}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-                }
+                await sendLongText(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: JSON\n│ \n`, pretty);
 
             } else if (mimeInfo?.type === 'html') {
                 const html = buffer.toString();
                 const titleMatch = html.match(/<title[^>]*>(.*?)<\/title>/i);
                 const title = titleMatch ? titleMatch[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim() : 'No title';
-                const plain = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 300);
-                await sendInteractive(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Status: ${response.status}\n│ Type: HTML\n│ Title: ${title}\n│ Preview: ${plain}...\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+                const plain = html
+                    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                    .replace(/<[^>]*>/g, ' ')
+                    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+                    .replace(/\s+/g, ' ').trim();
+                await sendLongText(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Status: ${response.status}\n│ Type: HTML\n│ Title: ${title}\n│ \n`, plain);
 
             } else if (mimeInfo?.type === 'text') {
-                const text = buffer.toString();
-                if (text.length > 3000) {
-                    await client.sendMessage(m.chat, {
-                        document: Buffer.from(text),
-                        mimetype: 'text/plain',
-                        fileName: `fetch_${Date.now()}.txt`,
-                        caption: `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: Plain text (too large, sent as file)\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
-                    });
-                } else {
-                    await sendInteractive(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: Plain Text\n│ \n${text}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-                }
+                await sendLongText(client, m, `╭─❏ 「 FETCH RESULT」\n│ URL: ${targetUrl}\n│ Type: Plain Text\n│ \n`, buffer.toString());
 
             } else {
                 const ext = (contentType.split('/')[1] || 'bin').split(';')[0].trim();
@@ -234,7 +266,7 @@ export default {
             let errorMessage = error.message;
             if (error.name === 'FetchError' && error.type === 'request-timeout') errorMessage = 'Request timed out after 30 seconds.';
             else if (error.code === 'ENOTFOUND') errorMessage = 'Could not resolve the URL. That domain doesn\'t exist.';
-            else if (error.code === 'ECONNREFUSED') errorMessage = 'Connection refused. Server is probably dead.';
+            else if (error.code === 'ECONNREFUSED') errorMessage = 'Connection refused. The server is not responding.';
             await sendInteractive(client, m, `╭─❏ 「 FETCH FAILED」\n│ ${errorMessage}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
     }

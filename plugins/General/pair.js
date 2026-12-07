@@ -21,7 +21,7 @@ export default {
         try {
             if (!text) {
                 return await sendInteractive(client, m, `╭─❏ 「 Pᴀɪʀɪɴɢ」
-│ Oi genius, give me a number\n│ to pair with. You think I can\n│ read your mind?\n│ \n│ Usage: *${prefix}pair <number>*\n│ Example: *${prefix}pair 254712345678*\n│ Example: *${prefix}pair +1 234 567 8901*\n│ \n│ Spaces, dashes, plus signs...\n│ I'll clean that mess up for you.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Give me a number to pair with.\n│ \n│ Usage: *${prefix}pair <number>*\n│ Example: *${prefix}pair 254712345678*\n│ Example: *${prefix}pair +1 234 567 8901*\n│ \n│ Spaces, dashes, plus signs...\n│ I'll clean that mess up for you.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
             }
 
             const number = cleanNumber(text);
@@ -37,7 +37,7 @@ export default {
             }
 
             await sendInteractive(client, m, `╭─❏ 「 Pᴀɪʀɪɴɢ」
-│ Generating code for: ${number}\n│ Hold on, this takes a sec...\n│ Don't spam the command, idiot.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Generating code for: ${number}\n│ Hold on, this takes a sec...\n│ Please don't spam the command.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
 
             await startPairing(number, {
                 newsletterJid: '120363425667150709@newsletter',

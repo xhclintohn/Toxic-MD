@@ -1,16 +1,16 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
 export default {
-    name: 'alay',
-    alias: ['leet', 'l33t'],
-    description: 'Convert text to alay/leet style',
+    name: 'leet',
+    alias: ['alay', 'l33t'],
+    description: 'Convert text to leet style',
     run: async (context) => {
         const { client, m, text } = context;
         const input = text || m.quoted?.text;
         await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
         if (!input) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return sendInteractive(client, m, `╭─❏ 「 ALAY TEXT」
-│ Give me text to alay-ify, genius.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+            return sendInteractive(client, m, `╭─❏ 「 LEET TEXT」
+│ Give me some text to convert.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
         const alay = input.split('').map(v => {
             const r = Math.random();
@@ -29,7 +29,7 @@ export default {
             }
             return char;
         }).join('');
-        await sendInteractive(client, m, `╭─❏ 「 ALAY TEXT」
+        await sendInteractive(client, m, `╭─❏ 「 LEET TEXT」
 │ ${alay}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
     }
 };
