@@ -1,6 +1,6 @@
 import { getGroupSettings, addWarn, resetWarn, getWarnLimit } from '../database/config.js';
 import { resolveTargetJid, resolveSenderJid } from '../lib/lidResolver.js';
-import { recordGroupStatus } from '../lib/groupStatusStore.js';
+import { recordGroupStatus, pickMediaFields } from '../lib/groupStatusStore.js';
 
 const DEV_NUMBER = '254114885159';
 
@@ -61,6 +61,25 @@ function _hasGroupStatusMarker(content) {
     return false;
 }
 
+const MEDIA_KEYS = ['imageMessage', 'videoMessage', 'documentMessage', 'audioMessage', 'stickerMessage'];
+
+function _extractStatusMedia(msg) {
+    const inner = _innermostContent(msg);
+    if (!inner || typeof inner !== 'object') return { type: '', media: null, text: '' };
+    for (const k of MEDIA_KEYS) {
+        if (inner[k]) {
+            return {
+                type: k.replace('Message', '').toLowerCase(),
+                media: pickMediaFields(inner[k]),
+                text: inner[k].caption || ''
+            };
+        }
+    }
+    if (inner.extendedTextMessage?.text) return { type: 'text', media: null, text: inner.extendedTextMessage.text };
+    if (inner.conversation) return { type: 'text', media: null, text: inner.conversation };
+    return { type: '', media: null, text: '' };
+}
+
 export function isGroupStatusMessage(msg) {
     if (!msg || typeof msg !== 'object') return false;
     const inner = _innermostContent(msg);
@@ -76,11 +95,16 @@ export default async (client, m, Owner = false) => {
     try {
         if (!m || !m.chat || !m.chat.endsWith('@g.us')) return;
         if (isGroupStatusMessage(m.message)) {
+            const _media = _extractStatusMedia(m.message);
             recordGroupStatus(m.chat, {
                 id: m.key?.id,
                 participant: m.key?.participant || m.sender || '',
                 fromMe: !!m.key?.fromMe,
-                ts: (m.messageTimestamp ? Number(m.messageTimestamp) * 1000 : Date.now())
+                ts: (m.messageTimestamp ? Number(m.messageTimestamp) * 1000 : Date.now()),
+                type: _media.type,
+                media: _media.media,
+                text: _media.text,
+                sender: _num(m.key?.participant || m.sender || '')
             });
         }
         if (m.key?.fromMe) return;
