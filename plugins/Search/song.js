@@ -10,12 +10,12 @@ export default async (context) => {
 
   if (!text) {
     await client.sendMessage(m.chat, { react: { text:'❌', key: m.reactKey } }).catch(() => {});
-    return sendInteractive(client, m, formatStylishReply("Yo, dumbass, give me a song name! 🎵 Don’t waste my time."));
+    return sendInteractive(client, m, formatStylishReply("Give me a song name."));
   }
 
   if (text.length > 100) {
     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-    return sendInteractive(client, m, formatStylishReply("What’s this essay, loser? Keep the song name short, max 100 chars."));
+    return sendInteractive(client, m, formatStylishReply("Keep the song name short, max 100 chars."));
   }
 
   const { videos } = await yts(text);
