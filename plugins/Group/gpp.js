@@ -15,7 +15,7 @@ export default async (context) => {
         
         if (!IsGroup) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return sendInteractive(client, m, formatStylishReply("Group only command idiot"));
+            return sendInteractive(client, m, formatStylishReply("Group only command"));
         }
         
         if (!isBotAdmin) {

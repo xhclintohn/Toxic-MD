@@ -8,7 +8,7 @@ export default async (context) => {
 
     if (!m.isGroup) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-        return await client.sendMessage(m.chat, { text: fmt('Groups only, genius.') });
+        return await client.sendMessage(m.chat, { text: fmt('Groups only.') });
     }
 
     if (!isAdmin) {

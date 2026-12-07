@@ -26,7 +26,7 @@ const hasKeys = (mm) => !!(mm && (mm.url || mm.directPath || mm.mediaKey));
 
 async function sendRetrieved(client, m, dest, buffer, kind, mediaMsg) {
     const senderNum = (m.quoted?.sender || '').split('@')[0].split(':')[0] || 'Unknown';
-    const caption = box('VIEW ONCE RETRIEVED', `👁 Sender: @${senderNum}\n│ 📍 Chat: ${m.isGroup ? 'Group' : 'DM'}\n│ \n│ You sneaky little thing. 😈`);
+    const caption = box('VIEW ONCE RETRIEVED', `Sender: @${senderNum}\n│ 📍 Chat: ${m.isGroup ? 'Group' : 'DM'}\n│ \n│ Saved before it could disappear.`);
     const mentions = m.quoted?.sender ? [m.quoted.sender] : [];
     if (kind === 'image') {
         await client.sendMessage(dest, { image: buffer, caption, mentions });
@@ -46,7 +46,7 @@ export default async (context) => {
     await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
     if (!m.quoted) {
-        return await sendInteractive(client, m, box('RETRIEVE', 'Reply to a view-once message, genius. 🙄'));
+        return await sendInteractive(client, m, box('RETRIEVE', 'Reply to a view-once message first.'));
     }
 
     const log = (...a) => console.error('[RETRIEVE]', ...a);
@@ -82,7 +82,7 @@ export default async (context) => {
         const kind = mediaKind(inner);
 
         if (!kind) {
-            return await fail("That's not a view-once. Stop wasting my time. 😒");
+            return await fail("That's not a view-once message.");
         }
 
         const mediaMsg = inner[kind + 'Message'];
@@ -153,15 +153,15 @@ export default async (context) => {
 
         if (!buffer || !buffer.length) {
             if (!hasKeys(mediaMsg)) {
-                return await fail("WhatsApp stripped the media from this view-once, so there's nothing to download. 😤\n│ Turn .antiviewonce on BEFORE someone sends one — then I'll save it the moment it arrives.");
+                return await fail("WhatsApp stripped the media from this view-once, so there's nothing to download.\n│ Turn .antiviewonce on BEFORE someone sends one — then I'll save it the moment it arrives.");
             }
-            return await fail(`Couldn't download it. WhatsApp already nuked it. 😤${lastErr ? '\n│ ' + String(lastErr.message || lastErr).slice(0, 80) : ''}`);
+            return await fail(`Couldn't download it. WhatsApp already removed it.${lastErr ? '\n│ ' + String(lastErr.message || lastErr).slice(0, 80) : ''}`);
         }
 
         return await sendRetrieved(client, m, dest, buffer, kind, mediaMsg);
     } catch (e) {
         log('top-level error:', e?.message || e, e?.stack || '');
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-        return await sendInteractive(client, m, box('RETRIEVE', `Something broke. WhatsApp's fault, not mine. 😤\n│ ${String(e?.message || e).slice(0, 80)}`));
+        return await sendInteractive(client, m, box('RETRIEVE', `Something broke. Please try again.\n│ ${String(e?.message || e).slice(0, 80)}`));
     }
 };

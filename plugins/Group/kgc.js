@@ -14,8 +14,8 @@ const digits = (value) => String(value || '').split('@')[0].split(':')[0].replac
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 export default {
-    name: 'kgc',
-    aliases: ['kam'],
+    name: 'kickall',
+    aliases: ['kam', 'kgc'],
     description: 'Removes every member from a group',
     run: async (context) => {
         const { client, m, args, Owner, isBotAdmin, isAdmin } = context;

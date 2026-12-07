@@ -2,20 +2,61 @@ import middleware from '../../utils/botUtil/middleware.js';
 import { resolveTargetJid } from '../../lib/lidResolver.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
 import { resolveTarget as resolveUserTarget, pickActionableJid, primeGroupUsernames } from '../../lib/usernameResolver.js';
+import { matchByCountryCode, parseCountryCodeArg, participantIdSet } from '../../lib/countryCode.js';
+import { getSkipNums, bulkRemove } from '../../lib/groupKick.js';
 
 const DEV_NUMBER = '254114885159';
 
+const BOX = (title, lines) => {
+  const body = (Array.isArray(lines) ? lines : [lines]).map(l => `│ ${l}`).join('\n');
+  return `╭─❏ 「 ${title} 」\n${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+};
+
 export default {
   name: 'remove',
-  aliases: ['kick', 'yeet', 'boot', 'removemember'],
+  aliases: ['kick', 'yeet', 'boot', 'removemember', 'rm'],
   description: 'Removes a user from a group',
   run: async (context) => {
     await middleware(context, async () => {
-      const { client, m, prefix } = context;
+      const { client, m, args, prefix } = context;
       await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
       const groupMeta = await client.groupMetadata(m.chat);
       const groupParticipants = groupMeta.participants;
+
+      const codeArg = parseCountryCodeArg(args || []);
+      if (codeArg) {
+        const matched = matchByCountryCode(groupParticipants, codeArg, resolveTargetJid);
+        if (!matched.length) {
+          await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
+          return sendInteractive(client, m, BOX('REMOVE', [`No members with country code +${codeArg} in this group.`]));
+        }
+        const skip = await getSkipNums(client, m.sender);
+        const targets = [];
+        let skipped = 0;
+        for (const item of matched) {
+          const p = groupParticipants.find(q => (q.id || q.jid || q.participant || '') === item.jid);
+          let prot = skip.has(item.phone);
+          if (!prot && p) {
+            for (const n of participantIdSet(p)) {
+              if (skip.has(n)) { prot = true; break; }
+            }
+          }
+          if (prot) { skipped++; continue; }
+          targets.push(item.jid);
+        }
+        if (!targets.length) {
+          await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
+          return sendInteractive(client, m, BOX('REMOVE', [`${matched.length} matched +${codeArg}, but all are protected (devs, sudos, you, bot).`, `Removed nobody.`]));
+        }
+        if (targets.length > 50) {
+          await client.sendMessage(m.chat, { text: BOX('REMOVE', [`Purging ${targets.length} members with +${codeArg} in batches of 50...`]) });
+        }
+        const { removed, failed } = await bulkRemove(client, m.chat, targets);
+        await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } }).catch(() => {});
+        return client.sendMessage(m.chat, { text: BOX('REMOVE', [`Country code +${codeArg}: ${matched.length} matched`, `Removed: ${removed}  •  Failed: ${failed}  •  Skipped: ${skipped} (devs, sudos, you, bot)`]) });
+      }
+
       primeGroupUsernames(client, groupMeta, { chat: m.chat }).catch(() => {});
 
       const picked = await resolveUserTarget(client, { ...context, participants: groupParticipants }, { participants: groupParticipants, chat: m.chat });

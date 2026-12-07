@@ -27,8 +27,8 @@ async function sendSelectButtons(client, m, fq, bodyText, title, rows) {
 export default [
 
     {
-        name: 'ngc',
-        aliases: ['newgc', 'groupcreate', 'creategc', 'newgroup', 'creategroup'],
+        name: 'newgroup',
+        aliases: ['newgc', 'groupcreate', 'creategc', 'creategroup', 'ngc'],
         description: 'Create a new WhatsApp group',
         run: async (context) => {
             const { client, m, text, isOwner, isSudo } = context;

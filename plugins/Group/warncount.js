@@ -23,7 +23,7 @@ export default async (context) => {
 
         if (!rawJid) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return await client.sendMessage(m.chat, { text: fmt("Tag someone or reply to their message. I can't read minds, fool. 😒") });
+            return await client.sendMessage(m.chat, { text: fmt("Tag someone or reply to their message.") });
         }
 
         const target = resolveTargetJid(rawJid, participants);
