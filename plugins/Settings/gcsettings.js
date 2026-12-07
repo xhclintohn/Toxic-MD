@@ -12,7 +12,7 @@ export default async (context) => {
             await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return await sendInteractive(client, m, `╭─❏ 「 GCSETTINGS 」
-│ This command is for groups only, you fool.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ This command is for groups only.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });

@@ -28,7 +28,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply("AUTOREAD", `Autoread message already ${value.toUpperCase()}, genius. Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}autoread on | ${prefix}autoread off`) },
+            { text: formatStylishReply("AUTOREAD", `Autoread is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}autoread on | ${prefix}autoread off`) },
             { ad: true }
           );
         }

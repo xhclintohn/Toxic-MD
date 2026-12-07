@@ -67,7 +67,7 @@ export default async (context) => {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             if (targetWasUnresolvedLid) return await sendInteractive(client, m, unresolvedLidMessage);
             return await sendInteractive(client, m, `╭─❏ 「 BAN」
-│ Please provide a valid number or quote a user, moron.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Please provide a valid number or quote a user.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         if (numberToBan.length > 15) {
@@ -86,7 +86,7 @@ export default async (context) => {
         if (sudoUsers.includes(numberToBan)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return await sendInteractive(client, m, `╭─❏ 「 BAN」
-│ You cannot ban a Sudo User, you absolute fool!\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ You cannot ban a Sudo user.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         const bannedUsers = await getBannedUsers();
@@ -94,7 +94,7 @@ export default async (context) => {
         if (bannedUsers.includes(numberToBan)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return await sendInteractive(client, m, `╭─❏ 「 BAN」
-│ This user is already banned, genius.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ This user is already banned.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         await banUser(numberToBan);

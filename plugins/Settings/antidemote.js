@@ -19,7 +19,7 @@ export default async (context) => {
     if (!jid.endsWith('@g.us')) {
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIDEMOTE", "Epic fail, loser!\n│ This command is for groups only, moron!") });
+      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIDEMOTE", "This command is for groups only.") });
     }
 
     const settings = await getSettings();
@@ -33,7 +33,7 @@ export default async (context) => {
 
       if (isEnabled === action) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIDEMOTE", `Antidemote is already ${value.toUpperCase()}, you brainless fool!\n│ Quit wasting my time!\n│ \n│ 📌 Usage: ${prefix}antidemote on | ${prefix}antidemote off`) });
+        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIDEMOTE", `Antidemote is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antidemote on | ${prefix}antidemote off`) });
       }
 
       await updateGroupSetting(jid, 'antidemote', action);

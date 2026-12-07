@@ -34,8 +34,7 @@ export default async (context) => {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
         return await sendInteractive(client, m, 
           `╭─❏ 「 PREFIX 」
-│ Prefix is already ${newPrefix}, moron! 😈
-│ Try something new, fool! 🥶
+│ Prefix is already ${newPrefix}.
 ╰───────────────
 > ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
         );

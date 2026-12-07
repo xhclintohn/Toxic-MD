@@ -29,7 +29,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply("ANTICALL", `Yo, genius! Anticall is already ${value.toUpperCase()}! Stop wasting my time, moron.\n│ \n│ 📌 Usage: ${prefix}anticall on | ${prefix}anticall off`) },
+            { text: formatStylishReply("ANTICALL", `Anticall is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}anticall on | ${prefix}anticall off`) },
             { ad: true }
           );
         }

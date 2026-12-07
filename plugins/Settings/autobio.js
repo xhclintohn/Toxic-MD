@@ -28,7 +28,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply("AUTOBIO", `Autobio's already ${value.toUpperCase()}, you brain-dead fool! Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}autobio on | ${prefix}autobio off`) },
+            { text: formatStylishReply("AUTOBIO", `Autobio is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}autobio on | ${prefix}autobio off`) },
             { ad: true }
           );
         }

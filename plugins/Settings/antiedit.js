@@ -26,7 +26,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply("ANTIEDIT", `Antiedit's already ${value.toUpperCase()}, you brain-dead fool! Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}antiedit on | ${prefix}antiedit off`) },
+            { text: formatStylishReply("ANTIEDIT", `Antiedit is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antiedit on | ${prefix}antiedit off`) },
             { ad: true }
           );
         }

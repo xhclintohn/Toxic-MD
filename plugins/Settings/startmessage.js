@@ -26,7 +26,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply(`Start message is already ${value.toUpperCase()}, you brain-dead fool! Stop wasting my time. 😈`) },
+            { text: formatStylishReply(`Start message is already ${value.toUpperCase()}.`) },
             { ad: true }
           );
         }

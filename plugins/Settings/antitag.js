@@ -19,7 +19,7 @@ export default async (context) => {
         if (!jid.endsWith('@g.us')) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return await client.sendMessage(m.chat, { text: formatStylishReply("ANTITAG", "This command can only be used in groups, fool!") });
+            return await client.sendMessage(m.chat, { text: formatStylishReply("ANTITAG", "This command can only be used in groups.") });
         }
 
         let groupSettings = await getGroupSettings(jid);
@@ -42,7 +42,7 @@ export default async (context) => {
 
             if (isEnabled === action) {
                 await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                return await client.sendMessage(m.chat, { text: formatStylishReply("ANTITAG", `Antitag is already ${value.toUpperCase()}, genius!\n│ \n│ 📌 Usage: ${prefix}antitag on | ${prefix}antitag off`) });
+                return await client.sendMessage(m.chat, { text: formatStylishReply("ANTITAG", `Antitag is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antitag on | ${prefix}antitag off`) });
             }
 
             await updateGroupSetting(jid, 'antitag', action);

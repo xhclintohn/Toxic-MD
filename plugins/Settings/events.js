@@ -20,7 +20,7 @@ export default async (context) => {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
         return await client.sendMessage(
           m.chat,
-          { text: formatStylishReply("Yo, dumbass! 😈 This command only works in groups, not your sad DMs. 🖕") },
+          { text: formatStylishReply("This command only works in groups.") },
           { ad: true }
         );
       }
@@ -43,7 +43,7 @@ export default async (context) => {
             m.chat,
             {
               text: formatStylishReply(
-                `Yo, genius! 😈 Events are already ${value.toUpperCase()} in this group! Stop wasting my time, moron. 🖕`
+                `Events are already ${value.toUpperCase()} in this group.`
               ) },
             { ad: true }
           );
@@ -55,7 +55,7 @@ export default async (context) => {
           m.chat,
           {
             text: formatStylishReply(
-              `Events ${value.toUpperCase()}! 🔥 ${action ? 'Group events are live, let’s make some chaos! 💥' : 'Events off, you boring loser. 😴'}`
+              `Events ${value.toUpperCase()}! 🔥 ${action ? 'Group events are live, let’s make some chaos! 💥' : 'Events off.'}`
             ) },
           { ad: true }
         );
@@ -72,7 +72,7 @@ export default async (context) => {
         m.chat,
         {
           text: formatStylishReply(
-            `Shit broke, couldn’t update events. Database error: ${error.message}. Try later, moron. 💀`
+            `Couldn't update events. Database error: ${error.message}. Please try later.`
           ) },
         { ad: true }
       );

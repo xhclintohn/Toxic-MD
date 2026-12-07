@@ -19,14 +19,14 @@ export default async (context) => {
     if (!jid.endsWith('@g.us')) {
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", "Yo, dumbass, this command's for groups only. Get lost.") });
+      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", "This command is for groups only.") });
     }
 
     try {
       const settings = await getSettings();
       if (!settings) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", "Database is fucked, no settings found. Fix it, loser.") });
+        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", "No settings found. Please try again.") });
       }
 
       let groupSettings = await getGroupSettings(jid);
@@ -54,7 +54,7 @@ export default async (context) => {
 
         if (isEnabled === action) {
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-          return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", `Antiforeign's already ${value.toUpperCase()}, genius. Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}antiforeign on | ${prefix}antiforeign off`) });
+          return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIFOREIGN", `Antiforeign is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antiforeign on | ${prefix}antiforeign off`) });
         }
 
         await updateGroupSetting(jid, 'antiforeign', action);

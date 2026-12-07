@@ -25,7 +25,7 @@ export default async (context) => {
         if (settings.autolike === newValue) {
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-          return await client.sendMessage(m.chat, { text: fmtMsg(`Autolike is already ${value.toUpperCase()}, you brain-dead fool!`) });
+          return await client.sendMessage(m.chat, { text: fmtMsg(`Autolike is already ${value.toUpperCase()}.`) });
         }
 
         await updateSetting('autolike', newValue);

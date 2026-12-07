@@ -26,7 +26,7 @@ export default async (context) => {
         if (settings.autoview === newState) {
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply('AUTOVIEW', `Autoview Status is already ${value.toUpperCase()}, you brainless fool! Stop wasting my time!\n│ \n│ 📌 Usage: ${prefix}autoview on | ${prefix}autoview off`) },
+            { text: formatStylishReply('AUTOVIEW', `Autoview Status is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}autoview on | ${prefix}autoview off`) },
             { ad: true }
           );
         }

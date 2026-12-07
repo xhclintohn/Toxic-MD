@@ -19,7 +19,7 @@ export default async (context) => {
     if (!jid.endsWith('@g.us')) {
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIPROMOTE", "Nice try, idiot!\n│ This command is for groups only, you moron!") });
+      return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIPROMOTE", "This command is for groups only.") });
     }
 
     const settings = await getSettings();
@@ -33,7 +33,7 @@ export default async (context) => {
 
       if (isEnabled === action) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIPROMOTE", `Antipromote is already ${value.toUpperCase()}, you clueless moron!\n│ Stop spamming my commands!\n│ \n│ 📌 Usage: ${prefix}antipromote on | ${prefix}antipromote off`) });
+        return await client.sendMessage(m.chat, { text: formatStylishReply("ANTIPROMOTE", `Antipromote is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antipromote on | ${prefix}antipromote off`) });
       }
 
       await updateGroupSetting(jid, 'antipromote', action);

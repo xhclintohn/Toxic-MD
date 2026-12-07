@@ -57,7 +57,7 @@ export default async (context) => {
             if (mode) {
                 if (currentMode(settings) === mode) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                    return await sendInteractive(client, m, fmt('AUTOREACT', `Autoreact is already ${LABEL[mode]}, genius. Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}autoreact on | ${prefix}autoreact dm | ${prefix}autoreact gc | ${prefix}autoreact off`));
+                    return await sendInteractive(client, m, fmt('AUTOREACT', `Autoreact is already ${LABEL[mode]}.\n│ \n│ 📌 Usage: ${prefix}autoreact on | ${prefix}autoreact dm | ${prefix}autoreact gc | ${prefix}autoreact off`));
                 }
                 await updateSetting('autoreact', mode === 'off' ? false : mode);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });

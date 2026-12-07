@@ -28,7 +28,7 @@ export default async (context) => {
 
           return await client.sendMessage(
             m.chat,
-            { text: formatStylishReply("ANTIDELETE", `Antidelete's already ${value.toUpperCase()}, you brain-dead fool! Stop wasting my time.\n│ \n│ 📌 Usage: ${prefix}antidelete on | ${prefix}antidelete off`) },
+            { text: formatStylishReply("ANTIDELETE", `Antidelete is already ${value.toUpperCase()}.\n│ \n│ 📌 Usage: ${prefix}antidelete on | ${prefix}antidelete off`) },
             { ad: true }
           );
         }

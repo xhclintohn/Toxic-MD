@@ -43,7 +43,7 @@ export default async (context) => {
         if (!numberToRemove || !/^\d{7,15}$/.test(numberToRemove)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return await sendInteractive(client, m, `╭─❏ 「 DELSUDO」
-│ Provide a valid number or quote a user, genius.
+│ Provide a valid number or quote a user.
 │ Spaces, +, dashes are auto-cleaned.
 ╰───────────────
 > ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
@@ -63,7 +63,7 @@ export default async (context) => {
         if (!sudoUsers.includes(numberToRemove)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return await sendInteractive(client, m, `╭─❏ 「 DELSUDO」
-│ This number isn't even a sudo user, idiot.
+│ This number isn't a sudo user.
 ╰───────────────
 > ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }

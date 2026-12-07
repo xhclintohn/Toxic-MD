@@ -23,7 +23,7 @@ export default async (context) => {
                 if (isEnabled) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode already ON, genius. 👻 Bot works silently — actions happen, zero messages sent.') });
+                    return await client.sendMessage(m.chat, { text: fmt('Stealth Mode is already ON. The bot works silently — actions happen, zero messages sent.') });
                 }
                 await updateSetting('stealth', true);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });

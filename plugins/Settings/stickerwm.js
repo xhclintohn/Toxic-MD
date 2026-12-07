@@ -21,7 +21,7 @@ export default async (context) => {
                 if (!settings.packname) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
                     return await sendInteractive(client, m, `╭─❏ 「 STICKER WM 」
-│ Bot already has no sticker watermark, genius.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ The bot already has no sticker watermark.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
                 }
                 await updateSetting('packname', '');
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
@@ -31,7 +31,7 @@ export default async (context) => {
                 if (settings.packname === newStickerWM) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
                     return await sendInteractive(client, m, `╭─❏ 「 STICKER WM 」
-│ Watermark already set to: ${newStickerWM}\n│ Stop wasting my time.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Watermark already set to: ${newStickerWM}.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
                 }
                 await updateSetting('packname', newStickerWM);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
