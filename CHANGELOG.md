@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.34
+
+- **`.save` now saves group statuses and channel posts** — reply to a group status or channel post with `.save`, or use `.save <number>`, `.save list`, or a channel JID.
+- **`.dgs` can delete any group status now** — reply to a status with `.dgs` and it deletes it, even if the bot was offline when it was posted. `.dgs <statusId>` works too.
+- **`.fetch` sends long results as text** — pages and JSON up to about 60,000 characters per message, chunked, instead of forcing a file download.
+- **Reaction box fixed** — the box was missing its top line and some replies were rude. Cleaned up.
+- **Getpp footer fixed** — the "Powered By" line was showing broken characters.
+- **`.take` keeps audio on sound stickers** — stickers with sound are resent with their audio instead of losing it.
+- **Commands renamed to plain English** — `.alay` is now `.leet`, `.tesq` is `.fakeai`, `.kgc` is `.kickall`, `.ngc` is `.newgroup`, `.jpm` is `.bizpromo`, `.tobugil` is `.tonude`. Old names still work as aliases.
+- **Downloader fallbacks added** — Spotify downloads now try spotidown, YouTube audio now tries notube, so a dead API no longer means a dead command.
+- New **`.chedit` / `.chdel`** (owner only) — edit and delete the bot's channel posts.
+- **Update checker** — when a newer version is out, the bot sends you one message a day in Message Yourself telling you what's new and how to update.
+- New **`.remove <country code>`** — e.g. `.remove 254` removes every member with that country code in batches of 50. Dev, sudos, the bot and you are always excluded.
+- New **`.antighost`** (aliases `.ag`, `.agh`, `.antigh`, `.inactive`) — lists members who haven't spoken in N days (`.antighost 2d`), removes them (`.antighost kick`), and can auto-report or auto-kick when you turn it on.
+- **`.topremium` file layout updated** — the converted file now matches the official premium sticker layout (5-field metadata, short pack name, second animation file). The tap-to-view-info screen is still being tested.
+
 ## 1.2.33
 
 - **Autolike works again** — the bot was sending status reactions in a form WhatsApp silently drops (wrong addressing mode / mixed LID + phone-number recipients), so statuses got viewed but never liked. Fixed in toxic-baileys 1.9.5 — run `.update` first, then `.autolike on`.

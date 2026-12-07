@@ -98,6 +98,10 @@ import { isUrl, generateMessageTag, getBuffer, getSizeMedia, fetchJson, sleep } 
 import authenticationn from './auth/auth.js';
 import { smsg } from './handlers/smsg.js';
 import { rememberPoll } from './lib/pollSecrets.js';
+import { recordChannelPost, pickMediaFields } from './lib/groupStatusStore.js';
+import { notifyOwnerOfUpdate, maybeSendTestUpdateAlert } from './lib/updateChecker.js';
+import { recordAntighostActivity } from './lib/antighostStore.js';
+import { startAntighostSweeper } from './lib/antighost.js';
 import { getBannedUsers, banUser, mapLidToPhone, getPhoneFromLid } from './database/config.js';
 import { restoreFromGist, startBackupInterval } from './lib/dbBackup.js';
 import { getCachedSettings, getCachedSettingsSync, invalidateSettings } from './lib/settingsCache.js';
@@ -1014,6 +1018,35 @@ async function startToxic() {
             global._toxicSeenIds.set(_dedupKey, _hasContent);
             if (global._toxicSeenIds.size > 500) { const _old = global._toxicSeenIds.keys().next().value; global._toxicSeenIds.delete(_old); }
           }
+          if (remoteJid?.endsWith('@newsletter') && mek.message) {
+            try {
+              const _raw = mek.message.ephemeralMessage?.message || mek.message;
+              const _keys = ['imageMessage', 'videoMessage', 'documentMessage', 'audioMessage', 'stickerMessage'];
+              let _type = '';
+              let _media = null;
+              let _text = '';
+              for (const _k of _keys) {
+                if (_raw[_k]) { _type = _k.replace('Message', '').toLowerCase(); _media = pickMediaFields(_raw[_k]); _text = _raw[_k].caption || ''; break; }
+              }
+              if (!_type) {
+                _text = _raw.extendedTextMessage?.text || _raw.conversation || '';
+                if (_text) _type = 'text';
+              }
+              if (_type) {
+                recordChannelPost(remoteJid, {
+                  id: mek.key?.id || '',
+                  serverId: mek.key?.server_id || mek.newsletterServerId || '',
+                  participant: mek.key?.participant || '',
+                  fromMe: !!mek.key?.fromMe,
+                  ts: mek.messageTimestamp ? Number(mek.messageTimestamp) * 1000 : Date.now(),
+                  type: _type,
+                  media: _media,
+                  text: _text,
+                  sender: ''
+                });
+              }
+            } catch {}
+          }
           const settings = getCachedSettingsSync();
           getCachedSettings().catch(() => {});
           const { autolike, autoview, presence, autolikeemoji } = settings;
@@ -1151,6 +1184,7 @@ async function startToxic() {
                   }
                 }
               }
+              try { recordAntighostActivity(remoteJid, _sPhone, _pn || ''); } catch {}
             }
           }
           try {
@@ -1276,6 +1310,13 @@ async function startToxic() {
         console.log(chalk.green(`> `) + chalk.white(`\`々\` 𝐌𝐨𝐝𝐞 : `) + chalk.cyan(`${settingss.mode || 'public'}`));
         console.log(chalk.green(`╰───────────────\n`));
         global._toxicConnectTime = Date.now();
+        setTimeout(async () => {
+          try {
+            const test = await maybeSendTestUpdateAlert(client);
+            if (!test.sent) await notifyOwnerOfUpdate(client);
+          } catch {}
+        }, 30000);
+        try { startAntighostSweeper(client); } catch {}
         if (global._toxicDrainTimer) clearTimeout(global._toxicDrainTimer);
         if (global._toxicDrainInterval) clearInterval(global._toxicDrainInterval);
         const _drainBuf = () => { try { if (typeof client.ev.flush === 'function') client.ev.flush(true); } catch {} };
