@@ -48,7 +48,8 @@ const _GS_DEFAULTS = {
     antilink: 'off', antistatusmention: 'off', antitag: 0, welcome: 0, goodbye: 0,
     warn_limit: 3, antiforeign: 0, custom_welcome: '', custom_goodbye: '', trusted_links: '[]',
     antisticker: 'off', antispam: 'off', antibot: 'off',
-    antibadword: 'off', bad_words: '[]', antigroupstatus: 'off', welcome_image: '', antilinkgc: 'off', stealth: 0
+    antibadword: 'off', bad_words: '[]', antigroupstatus: 'off', welcome_image: '', antilinkgc: 'off', stealth: 0,
+    antighost: 0, antighost_days: 7, antighost_mode: 'report', antighost_last: 0
 };
 
 function _jsonOp(type, sql, params) {
@@ -175,7 +176,8 @@ const PG_SCHEMA = [
         trusted_links TEXT DEFAULT '[]', antisticker TEXT DEFAULT 'off',
         antispam TEXT DEFAULT 'off', antibot TEXT DEFAULT 'off',
         antibadword TEXT DEFAULT 'off', bad_words TEXT DEFAULT '[]', antigroupstatus TEXT DEFAULT 'off',
-        welcome_image TEXT DEFAULT '', antilinkgc TEXT DEFAULT 'off', stealth INTEGER DEFAULT 0
+        welcome_image TEXT DEFAULT '', antilinkgc TEXT DEFAULT 'off', stealth INTEGER DEFAULT 0,
+        antighost INTEGER DEFAULT 0, antighost_days INTEGER DEFAULT 7, antighost_mode TEXT DEFAULT 'report', antighost_last BIGINT DEFAULT 0
     )`,
     `CREATE TABLE IF NOT EXISTS conversation_history (
         id SERIAL PRIMARY KEY, num TEXT NOT NULL, role TEXT NOT NULL,
@@ -231,6 +233,10 @@ async function tryInitPg() {
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS welcome_image TEXT DEFAULT ''`,
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antilinkgc TEXT DEFAULT 'off'`,
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS stealth INTEGER DEFAULT 0`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost INTEGER DEFAULT 0`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_days INTEGER DEFAULT 7`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_mode TEXT DEFAULT 'report'`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_last BIGINT DEFAULT 0`,
         ];
         for (const a of alters) { try { await pool.query(a); } catch {} }
         setInterval(() => { pool.query('SELECT 1').catch(() => {}); }, 3 * 60 * 1000);
@@ -330,14 +336,19 @@ async function getGroupSettings(jid) {
         antigroupstatus: row.antigroupstatus || 'off',
         welcome_image: row.welcome_image || '',
         antilinkgc: row.antilinkgc || 'off',
-        stealth: !!row.stealth
+        stealth: !!row.stealth,
+        antighost: !!row.antighost,
+        antighost_days: row.antighost_days || 7,
+        antighost_mode: row.antighost_mode || 'report',
+        antighost_last: row.antighost_last || 0
     } : {
         antidelete: true, gcpresence: false, events: false, antidemote: false, antipromote: false,
         antilink: 'off', antistatusmention: 'off', antitag: false, welcome: false, goodbye: false,
         warn_limit: 3, antiforeign: false, custom_welcome: '', custom_goodbye: '', trusted_links: '[]',
         antisticker: 'off', antispam: 'off', antibot: 'off',
         antibadword: 'off', bad_words: '[]', antigroupstatus: 'off',
-        welcome_image: '', antilinkgc: 'off', stealth: false
+        welcome_image: '', antilinkgc: 'off', stealth: false,
+        antighost: false, antighost_days: 7, antighost_mode: 'report', antighost_last: 0
     };
     cache.groupSettings.set(jid, { data, time: Date.now() });
     return data;
@@ -357,6 +368,21 @@ async function updateGroupSetting(jid, key, value) {
         _jsonSave();
     }
     cache.groupSettings.delete(jid);
+}
+
+async function listAntighostGroups() {
+    await ensureReady();
+    if (_backend === 'pg') {
+        const rows = await qAll(`SELECT jid, antighost_days, antighost_mode, antighost_last FROM group_settings WHERE antighost = 1`);
+        return (rows || []).map(r => ({ jid: r.jid, antighost_days: r.antighost_days || 7, antighost_mode: r.antighost_mode || 'report', antighost_last: r.antighost_last || 0 }));
+    }
+    const out = [];
+    for (const [jid, gs] of Object.entries(_jsonData.group_settings || {})) {
+        if (gs && (gs.antighost === 1 || gs.antighost === true || gs.antighost === '1')) {
+            out.push({ jid, antighost_days: gs.antighost_days || 7, antighost_mode: gs.antighost_mode || 'report', antighost_last: gs.antighost_last || 0 });
+        }
+    }
+    return out;
 }
 
 async function getTrustedLinks(jid) {
@@ -674,7 +700,7 @@ async function getPhoneFromLid(lid) {
     getBackend,
     registerSettingsListener, registerSudoListener, registerBannedListener,
     initializeDatabase, getSettings, updateSetting,
-    getGroupSettings, getGroupSettingsFresh, updateGroupSetting,
+    getGroupSettings, getGroupSettingsFresh, updateGroupSetting, listAntighostGroups,
     getKnownBots, addKnownBot, removeKnownBot,
     banUser, unbanUser, getBannedUsers,
     addSudoUser, removeSudoUser, getSudoUsers,
