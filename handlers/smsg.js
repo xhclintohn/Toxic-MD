@@ -323,7 +323,7 @@ function smsg(conn, m, store, resolvedChatJid = null) {
         };
         m.quoted.fakeObj = { get key() { return _getVM().key; } };
         m.quoted.delete = () => conn.sendMessage(m.quoted.chat, { delete: _getVM().key });
-        m.quoted.copyNForward = (jid, forceForward = false, options = {}) => conn.copyNForward(jid, _getVM(), forceForward, options);
+        m.quoted.copyNForward = (jid, forceForward = false) => conn.sendMessage(jid, { forward: _getVM(), force: forceForward });
         m.quoted.download = () => conn.downloadMediaMessage(m.quoted);
       }
     }
@@ -361,8 +361,8 @@ function smsg(conn, m, store, resolvedChatJid = null) {
   };
 
   m.copy = () => smsg(conn, M.fromObject(M.toObject(m)), store);
-  m.copyNForward = (jid = m.chat, forceForward = false, options = {}) =>
-    conn.copyNForward(jid, m, forceForward, options);
+  m.copyNForward = (jid = m.chat, forceForward = false) =>
+    conn.sendMessage(jid, { forward: m, force: forceForward });
 
   return m;
 }
