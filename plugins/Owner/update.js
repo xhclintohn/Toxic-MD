@@ -1,5 +1,6 @@
 import ownerMiddleware from '../../utils/botUtil/Ownermiddleware.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { checkForUpdate } from '../../lib/updateChecker.js';
 import { herokuAppName, getHerokuApiKey } from '../../config/settings.js';
 import { exec, spawn } from 'child_process';
 import { promisify } from 'util';
@@ -156,10 +157,15 @@ export default {
 
                 if (mode === 'check') {
                     client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } }).catch(() => {});
+                    let notesPart = '';
+                    try {
+                        const rel = await checkForUpdate();
+                        if (rel.notes) notesPart = '\n│ \n│ What\'s new in ' + rel.latest + ':\n│ ' + rel.notes.slice(0, 1000).replace(/\n/g, '\n│ ');
+                    } catch {}
                     const verdict = (botOutdated || bailsOutdated)
                         ? 'Update available — run .update to apply it.'
                         : 'Everything is up to date.';
-                    return sendInteractive(client, m, fmt(statusLines.join('\n│ ') + '\n│ ' + verdict));
+                    return sendInteractive(client, m, fmt(statusLines.join('\n│ ') + notesPart + '\n│ ' + verdict));
                 }
 
                 if (checkFailed && mode !== 'force') {

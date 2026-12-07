@@ -58,9 +58,9 @@ function buildAlbumPayload(text, jpgthumb) {
 }
 
 export default {
-  name: 'jpm',
-  aliases: ['jpmbisnis', 'jpmbiz', 'broadcastbisnis', 'bcbisnis'],
-  description: 'Send JPM Bisnis album greeting in the current group',
+  name: 'bizpromo',
+  aliases: ['businesspromo', 'bizgreet', 'jpm', 'jpmbisnis', 'jpmbiz', 'broadcastbisnis', 'bcbisnis'],
+  description: 'Send a business album greeting in the current group',
   run: async (context) => {
     await ownerMiddleware(context, async () => {
       const { client, m, text } = context;
