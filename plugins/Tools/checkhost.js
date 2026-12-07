@@ -5,7 +5,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export default {
   name: 'checkhost',
-  aliases: ['cekhost', 'check'],
+  aliases: ['check'],
   description: 'Check if a website/host is up (check-host.net)',
   run: async (context) => {
     const { client, m, text } = context;
