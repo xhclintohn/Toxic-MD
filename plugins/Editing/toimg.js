@@ -19,7 +19,7 @@ export default {
             if (!m.quoted) {
                 await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
                 return sendInteractive(client, m, `╭─❏ 「 TO IMAGE」
-│ Are you illiterate? QUOTE A STICKER.\n│ The command is not a suggestion.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Quote a sticker to use this command.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
             }
             
             const quotedMime = m.quoted.mimetype || '';
@@ -72,7 +72,7 @@ export default {
             console.error('ToImg error:', err);
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
             
-            let userMessage = 'The conversion failed. Shocking.';
+            let userMessage = 'The conversion failed. Please try again.';
             if (err.message.includes('timeout')) userMessage = 'Took too long. Your sticker is probably as bloated as your ego.';
             if (err.message.includes('Network Error')) userMessage = 'Network error. Is your router powered by hopes and dreams?';
             

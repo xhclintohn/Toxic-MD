@@ -42,11 +42,11 @@ export default async (context) => {
     } catch (err) {
         console.error('tofigur error:', err);
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
-        let userMessage = 'It failed. What a surprise.';
-        if (err.message.includes('timeout')) userMessage = 'Took too long. Your image is probably as heavy as your stupidity.';
-        if (err.message.includes('Network Error')) userMessage = 'Network error. Are you on dial-up?';
-        if (err.message.includes('Upload Refused')) userMessage = "Couldn't even upload your image. Pathetic.";
-        if (err.message.includes('API vomited')) userMessage = 'The art service rejected your image. It has standards.';
+        let userMessage = 'It failed. Please try again.';
+        if (err.message.includes('timeout')) userMessage = 'Took too long. Your image may be too large.';
+        if (err.message.includes('Network Error')) userMessage = 'Network error. Please check your connection and try again.';
+        if (err.message.includes('Upload Refused')) userMessage = "Couldn't upload your image. Please try again.";
+        if (err.message.includes('API vomited')) userMessage = 'The art service rejected your image.';
         await sendInteractive(client, m, `╭─❏ 「 FAILED」
 │ ${userMessage}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
     }

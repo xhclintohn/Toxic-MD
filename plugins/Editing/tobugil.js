@@ -20,16 +20,16 @@ async function uploadToCatbox(buffer) {
 }
 
 export default {
-    name: 'tobugil',
-    aliases: ['bugil', 'nudeedit', 'nude'],
-    description: 'Apply tobugil filter to images',
+    name: 'tonude',
+    aliases: ['nudeedit', 'nude', 'tobugil'],
+    description: 'Apply the nude filter to images',
     run: async (context) => {
         const { client, m } = context;
         await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
         if (!m.quoted) {
             return sendInteractive(client, m, `╭─❏ 「 TOBUGIL」
-│ Quote an image, you blind moron.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Quote an image first.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         const q = m.quoted || m;
@@ -37,7 +37,7 @@ export default {
 
         if (!mime.startsWith("image/")) {
             return sendInteractive(client, m, `╭─❏ 「 TOBUGIL」
-│ That's not an image, you\n│ illiterate fool.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ That's not an image.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         try {

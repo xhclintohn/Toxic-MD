@@ -44,6 +44,6 @@ export default async (context) => {
         }
     } else {
         await sendInteractive(client, m, `╭─❏ 「 NEGRO」
-│ Quote an image and type *negro*\n│ to apply the black filter, genius.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Quote an image and type *negro* to apply the black filter.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
     }
 };

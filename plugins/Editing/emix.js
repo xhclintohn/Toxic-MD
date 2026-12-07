@@ -18,7 +18,7 @@ if (!text) {
 
   if (emojis.length !== 2) {
     sendInteractive(client, m, `╭─❏ 「 EMIX」
-│ Specify the emojis and separate\n│ with '+', you dense fool.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Specify the emojis and separate them with '+'.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
     return;
   }
 

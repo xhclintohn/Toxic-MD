@@ -17,7 +17,10 @@ export default {
         if (!text) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
             return sendInteractive(client, m, `╭─❏ 「 IQC」
-│ What am i, a mind reader?\n│ @` + m.sender.split('@')[0] + '! you forgot the text, genius.\n│ Example: ' + prefix + invoked + ' Hello Clinton\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧', { mentions: [m.sender] });
+│ Please add some text, @${m.sender.split('@')[0]}!
+│ Example: ${prefix}${invoked} Hello Clinton
+╰───────────────
+> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`, { mentions: [m.sender] });
         }
 
         try {
@@ -52,14 +55,14 @@ export default {
 
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
 
-            let errorMessage = 'your fake chat failed. shocking.';
+            let errorMessage = 'Your fake chat failed. Please try again.';
 
             if (error.message.includes('status')) {
-                errorMessage = 'API died from cringe. Try again when your text is less stupid.';
+                errorMessage = 'The API failed. Please try again.';
             } else if (error.message.includes('Network')) {
-                errorMessage = 'Your internet is as weak as your personality.';
+                errorMessage = 'Please check your internet connection and try again.';
             } else if (error.message.includes('empty')) {
-                errorMessage = 'API returned empty image. Your text was too cringe even for the API.';
+                errorMessage = 'The API returned an empty image. Please try again.';
             } else {
                 errorMessage = 'Failed to process. Try again later.';
             }
