@@ -1,4 +1,5 @@
 import { downloadContentFromMessage } from '@whiskeysockets/baileys';
+import { randomBytes } from 'crypto';
 import { stickerToPremiumWas } from '../../lib/premiumSticker.js';
 
 const _fmt = (msg) => `╭─❏ 「 PREMIUM STICKER 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
@@ -20,7 +21,7 @@ async function _collect(stream) {
 }
 
 function _getMediaDomainKey(stickerMsg) {
-  const ci = stickerMsg?.contextInfo || stickerMsg?.mediaDomainInfo?.contextInfo || null;
+  const ci = stickerMsg?.contextInfo || null;
   const mdi = ci?.mediaDomainInfo || stickerMsg?.mediaDomainInfo || null;
   const key = mdi?.e2EeMediaKey || null;
   if (!key) return null;
@@ -53,6 +54,13 @@ function _extractMediaDomainKey(source) {
     if (c) return c instanceof Uint8Array ? c : (Array.isArray(c) ? Uint8Array.from(c) : null);
   }
   return null;
+}
+
+function _resolveOutKey(converted, fallbackKey) {
+  const src = converted?.e2EeMediaKey || converted?.mediaDomainKey || converted?.e2eMediaKey || null;
+  if (src) return src instanceof Uint8Array ? src : (Array.isArray(src) ? Uint8Array.from(src) : null);
+  if (fallbackKey) return fallbackKey instanceof Uint8Array ? fallbackKey : (Array.isArray(fallbackKey) ? Uint8Array.from(fallbackKey) : null);
+  return Uint8Array.from(randomBytes(32));
 }
 
 export default {
@@ -135,6 +143,8 @@ export default {
         return client.sendMessage(m.chat, { text: _fmt('Failed to convert the sticker: ' + e.message) });
       }
 
+      const outKey = _resolveOutKey(converted, mediaDomainKey);
+
       await client.sendMessage(m.chat, {
         sticker: converted.was,
         mimetype: 'application/was',
@@ -143,7 +153,13 @@ export default {
         isAnimated: true,
         width: converted.width,
         height: converted.height,
-        accessibilityLabel: converted.accessibilityText || 'Premium sticker'
+        accessibilityLabel: converted.accessibilityText || 'Premium sticker',
+        contextInfo: {
+          mediaDomainInfo: {
+            mediaKeyDomain: 1,
+            e2EeMediaKey: outKey
+          }
+        }
       });
 
       await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
