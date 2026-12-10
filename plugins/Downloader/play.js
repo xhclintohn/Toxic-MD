@@ -1,5 +1,6 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
-import { resolveYoutubeAudio, mediaBuffer } from '../../lib/downloaderChain.js';
+import { resolveYoutubeAudio, mediaBuffer, verifyLink } from '../../lib/downloaderChain.js';
+import { nyxPlay } from '../../lib/nyxApi.js';
 import { sendAudioSafe } from '../../lib/sendAudioSafe.js';
 
 export default {
@@ -18,7 +19,13 @@ export default {
         return sendInteractive(client, m, fmt('Give a song name OR a YouTube link.\n│ Example: .play harlem shake\n│ Example: .play https://youtu.be/xxxx'));
       }
 
-      const media = await resolveYoutubeAudio(query);
+      let media = null;
+      try {
+        media = await nyxPlay(query);
+        await verifyLink(media.link);
+      } catch (nyxError) {
+        media = await resolveYoutubeAudio(query);
+      }
       const buf = await mediaBuffer(media);
       const title = (media.title || query || 'audio').slice(0, 80);
       const meta = [media.channel, media.duration].filter(Boolean).join(' · ');
