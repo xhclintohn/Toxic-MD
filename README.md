@@ -7,7 +7,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.34-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.35-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -100,15 +100,11 @@ SESSION=YOUR_SESSION_ID
 
 ## Features
 
-**NEW in 1.2.34**
+**NEW in 1.2.35**
 
-- `.save` saves group statuses and channel posts — reply to one with `.save`, or use `.save <number>` / `.save list`
-- `.dgs` deletes any group status by replying to it, even ones the bot never saw
-- `.remove <country code>` removes all members with that code in batches of 50
-- `.antighost` finds and removes members who haven't spoken in days, with auto-reports and optional auto-kick
-- `.chedit` / `.chdel` edit and delete channel posts (owner only)
-- The bot tells you in Message Yourself when a newer version is out, at most once a day
-- Long `.fetch` results now come as text instead of files
+- `.play` now tries Nyx-APIs first for songs, and falls back to the old downloaders if Nyx is down
+- `.darkgpt` now answers through Nyx wormgpt first, with Groq as backup
+- Set `NYX_API_KEY` in your env vars to use your own premium Nyx key — otherwise the bot uses the public key
 
 **Automation**
 

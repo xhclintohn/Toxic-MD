@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.35
+
+- **`.play` now tries Nyx-APIs first** — songs are fetched from your own Nyx-APIs `/api/play` endpoint first, and if it fails the command falls back to the old downloaders (nexray, faa, notube, yt-dlp) in order. Set `NYX_API_KEY` in your env vars to use your premium Nyx key; otherwise the public key is used.
+- **`.darkgpt` now answers through Nyx wormgpt first** — the command calls your Nyx-APIs `/api/ai/wormgpt` endpoint first, and falls back to Groq if Nyx is down.
+
 ## 1.2.34
 
 - **`.save` now saves group statuses and channel posts** — reply to a group status or channel post with `.save`, or use `.save <number>`, `.save list`, or a channel JID.
