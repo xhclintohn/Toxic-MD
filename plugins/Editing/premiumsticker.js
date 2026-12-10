@@ -19,6 +19,42 @@ async function _collect(stream) {
   return Buffer.concat(chunks);
 }
 
+function _getMediaDomainKey(stickerMsg) {
+  const ci = stickerMsg?.contextInfo || stickerMsg?.mediaDomainInfo?.contextInfo || null;
+  const mdi = ci?.mediaDomainInfo || stickerMsg?.mediaDomainInfo || null;
+  const key = mdi?.e2EeMediaKey || null;
+  if (!key) return null;
+  return key instanceof Uint8Array ? key : (Array.isArray(key) ? Uint8Array.from(key) : null);
+}
+
+function _withMediaDomainKey(stickerMsg, key) {
+  if (!key) return stickerMsg;
+  const base = stickerMsg && typeof stickerMsg === 'object' ? { ...stickerMsg } : {};
+  const ci = base.contextInfo && typeof base.contextInfo === 'object' ? { ...base.contextInfo } : {};
+  const mdi = ci.mediaDomainInfo && typeof ci.mediaDomainInfo === 'object' ? { ...ci.mediaDomainInfo } : {};
+  if (mdi.mediaKeyDomain == null) mdi.mediaKeyDomain = 1;
+  mdi.e2EeMediaKey = key;
+  ci.mediaDomainInfo = mdi;
+  base.contextInfo = ci;
+  return base;
+}
+
+function _extractMediaDomainKey(source) {
+  if (!source || typeof source !== 'object') return null;
+  const candidates = [
+    source?.contextInfo?.mediaDomainInfo?.e2EeMediaKey,
+    source?.mediaDomainInfo?.e2EeMediaKey,
+    source?.msg?.contextInfo?.mediaDomainInfo?.e2EeMediaKey,
+    source?.msg?.mediaDomainInfo?.e2EeMediaKey,
+    source?.message?.stickerMessage?.contextInfo?.mediaDomainInfo?.e2EeMediaKey,
+    source?.message?.stickerMessage?.mediaDomainInfo?.e2EeMediaKey
+  ];
+  for (const c of candidates) {
+    if (c) return c instanceof Uint8Array ? c : (Array.isArray(c) ? Uint8Array.from(c) : null);
+  }
+  return null;
+}
+
 export default {
   name: 'premiumsticker',
   aliases: ['premsticker', 'premiumstk', 'premstk', 'topremium'],
@@ -30,12 +66,20 @@ export default {
       await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
       const rootMsg = _unwrap(m.message || {});
-      const quoted = _unwrap(rootMsg?.extendedTextMessage?.contextInfo?.quotedMessage
+      const quotedRaw = rootMsg?.extendedTextMessage?.contextInfo?.quotedMessage
         || rootMsg?.imageMessage?.contextInfo?.quotedMessage
         || rootMsg?.videoMessage?.contextInfo?.quotedMessage
         || rootMsg?.stickerMessage?.contextInfo?.quotedMessage
         || m.quoted?.message
-        || null);
+        || null;
+      const quoted = _unwrap(quotedRaw || {});
+
+      const quotedContextInfo = rootMsg?.extendedTextMessage?.contextInfo
+        || rootMsg?.imageMessage?.contextInfo
+        || rootMsg?.videoMessage?.contextInfo
+        || rootMsg?.stickerMessage?.contextInfo
+        || m.quoted?.contextInfo
+        || null;
 
       let stickerMsg = rootMsg?.stickerMessage || quoted?.stickerMessage || null;
       let fromQuoted = !!quoted?.stickerMessage && !rootMsg?.stickerMessage;
@@ -59,9 +103,15 @@ export default {
         });
       }
 
+      const mediaDomainKey = _getMediaDomainKey(stickerMsg)
+        || _extractMediaDomainKey(quotedContextInfo)
+        || _extractMediaDomainKey(m.quoted)
+        || _extractMediaDomainKey(stickerMsg);
+      const stickerForDownload = _withMediaDomainKey(stickerMsg, mediaDomainKey);
+
       let buffer = null;
       try {
-        buffer = await _collect(await downloadContentFromMessage(stickerMsg, 'sticker'));
+        buffer = await _collect(await downloadContentFromMessage(stickerForDownload, 'sticker'));
       } catch {}
       if ((!buffer || !buffer.length)) {
         const fallback = fromQuoted ? m.quoted?.download : m.download;
