@@ -7,7 +7,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.35-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.36-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -100,11 +100,11 @@ SESSION=YOUR_SESSION_ID
 
 ## Features
 
-**NEW in 1.2.35**
+**NEW in 1.2.36**
 
-- `.play` now tries Nyx-APIs first for songs, and falls back to the old downloaders if Nyx is down
-- `.darkgpt` now answers through Nyx wormgpt first, with Groq as backup
-- Set `NYX_API_KEY` in your env vars to use your own premium Nyx key — otherwise the bot uses the public key
+- Pairing is a prompt now — no session or a bad session asks for your number in the console, then shows your pairing code clean
+- New `.vv2` — reply to a view-once message and it downloads it with that message's own keys, no saved copies
+- Set `PAIRING_NUMBER` in your env vars to skip the pairing prompt on servers without a terminal
 
 **Automation**
 

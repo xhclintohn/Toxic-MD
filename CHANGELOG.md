@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.36
+
+- **Pairing is a prompt now** — when the bot has no session, or the session is no good anymore, it asks you for your phone number in the console instead of using a fixed number. Type your number, the console clears, and your pairing code shows up big and clean. The bot waits for you to type the code into WhatsApp, then saves the session to the Session folder like normal. Set `PAIRING_NUMBER` in your env vars to skip the prompt on servers without a terminal.
+- New **`.vv2`** — reply to a view-once message and it downloads the media with that message's own keys, like `.dgs` deletes a status with its own key. It does not touch the saved copies, so it never hands you a different photo than the one you replied to. If WhatsApp already stripped the keys, it tells you plainly and points you to `.antiviewonce` + `.vv` for next time.
+
 ## 1.2.35
 
 - **`.play` now tries Nyx-APIs first** — songs are fetched from your own Nyx-APIs `/api/play` endpoint first, and if it fails the command falls back to the old downloaders (nexray, faa, notube, yt-dlp) in order. Set `NYX_API_KEY` in your env vars to use your premium Nyx key; otherwise the public key is used.
