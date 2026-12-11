@@ -100,6 +100,7 @@ import { smsg } from './handlers/smsg.js';
 import { rememberPoll } from './lib/pollSecrets.js';
 import { recordChannelPost, pickMediaFields } from './lib/groupStatusStore.js';
 import { notifyOwnerOfUpdate, maybeSendTestUpdateAlert } from './lib/updateChecker.js';
+import { requestPairingWithPrompt } from './lib/pairingPrompt.js';
 import { recordAntighostActivity } from './lib/antighostStore.js';
 import { startAntighostSweeper } from './lib/antighost.js';
 import { getBannedUsers, banUser, mapLidToPhone, getPhoneFromLid } from './database/config.js';
@@ -682,16 +683,12 @@ async function startToxic() {
       }
     });
 
-    if (!fs.existsSync(path.join(sessionName, 'creds.json'))) {
-      console.log('📱 No session found, requesting pairing code...');
-      setTimeout(async () => {
-        try {
-          const code = await client.requestPairingCode(DEV_NUMBER);
-          console.log('🔐 PAIRING CODE:', code);
-        } catch (err) {
-          console.log('❌ Pairing code error:', err.message);
-        }
-      }, 3000);
+    if (!state.creds?.registered) {
+      try {
+        await requestPairingWithPrompt(client, { devNumber: DEV_NUMBER });
+      } catch (err) {
+        console.log('❌ Pairing failed:', err?.message || err);
+      }
     }
 
     if (client?.ev && typeof client.ev.buffer === 'function') {
@@ -1369,16 +1366,16 @@ async function startToxic() {
         global._toxicCurrentClient = null;
 
         if (reason === DisconnectReason.loggedOut || reason === 401) {
-          global._toxicShuttingDown = true;
           if (global._toxicReconnectTimer) { clearTimeout(global._toxicReconnectTimer); global._toxicReconnectTimer = null; }
           try { fs.rmSync(sessionName, { recursive: true, force: true }); } catch (e) {}
           invalidateSettingsCache();
           console.log(chalk.red('\n╭─❏ 「 SESSION LOGGED OUT 」'));
-          console.log(chalk.red('│ The WhatsApp session is no longer valid (401 / logged out).'));
-          console.log(chalk.yellow('│ Generate a fresh SESSION, set it, then start the bot again.'));
-          console.log(chalk.red('│ Stopping now to avoid an endless reconnect loop.'));
+          console.log(chalk.red('│ That session is no good anymore, so I cleared it.'));
+          console.log(chalk.yellow('│ Starting the pairing flow again — I will ask for your number.'));
           console.log(chalk.red('╰───────────────\n'));
-          setTimeout(() => process.exit(0), 1500);
+          global._toxicShuttingDown = false;
+          global._toxicCurrentClient = null;
+          if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 2000);
           return;
         }
 
