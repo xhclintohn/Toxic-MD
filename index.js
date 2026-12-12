@@ -1365,13 +1365,14 @@ async function startToxic() {
         if (global._toxicShuttingDown) return;
         global._toxicCurrentClient = null;
 
-        if (reason === DisconnectReason.loggedOut || reason === 401) {
+        const sessionReplaced = reason === DisconnectReason.connectionReplaced || reason === 440;
+        if (reason === DisconnectReason.loggedOut || reason === 401 || sessionReplaced) {
           if (global._toxicReconnectTimer) { clearTimeout(global._toxicReconnectTimer); global._toxicReconnectTimer = null; }
           try { fs.rmSync(sessionName, { recursive: true, force: true }); } catch (e) {}
           invalidateSettingsCache();
-          console.log(chalk.red('\n╭─❏ 「 SESSION LOGGED OUT 」'));
-          console.log(chalk.red('│ That session is no good anymore, so I cleared it.'));
-          console.log(chalk.yellow('│ Starting the pairing flow again — I will ask for your number.'));
+          console.log(chalk.red(sessionReplaced ? '\n╭─❏ 「 SESSION REPLACED 」' : '\n╭─❏ 「 SESSION LOGGED OUT 」'));
+          console.log(chalk.red(sessionReplaced ? '│ Another device took over this session, so I cleared it.' : '│ That session is no good anymore, so I cleared it.'));
+          console.log(chalk.yellow('│ Starting the pairing flow again - I will ask for your number.'));
           console.log(chalk.red('╰───────────────\n'));
           global._toxicShuttingDown = false;
           global._toxicCurrentClient = null;
