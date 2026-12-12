@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.38
+
+- **Pairing never uses the dev number** - if no number is typed and `PAIRING_NUMBER` is not set, pairing stops with a clear message instead of requesting a code for the developer's number. A failed deploy can no longer spam the dev with pairing requests.
+
 ## 1.2.37
 
 - **Replaced sessions re-pair instead of looping** - when another device takes over your session (WhatsApp closes the bot with a "replaced" conflict), the bot used to keep reconnecting with the dead session forever. Now it treats it like a logout: clears the Session folder and starts the pairing flow again, so you just type your number and link back up.

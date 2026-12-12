@@ -7,7 +7,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.37-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.38-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -99,6 +99,8 @@ SESSION=YOUR_SESSION_ID
 ---
 
 ## Features
+
+**NEW in 1.2.38** - pairing never falls back to the dev number. Type your number in the console or set `PAIRING_NUMBER`; with neither, pairing stops instead of requesting a code for someone else.
 
 **NEW in 1.2.37**
 
