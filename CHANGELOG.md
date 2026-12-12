@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.37
+
+- **Replaced sessions re-pair instead of looping** - when another device takes over your session (WhatsApp closes the bot with a "replaced" conflict), the bot used to keep reconnecting with the dead session forever. Now it treats it like a logout: clears the Session folder and starts the pairing flow again, so you just type your number and link back up.
+- **Pairing prompt survives web terminals** - the console pairing prompt crashed in web terminals like GitHub Codespaces, where the terminal cannot do raw input mode. It now reads your number in plain line mode, so it works in web terminals, normal terminals and server consoles alike. If typing is not possible at all, it falls back to the dev number instead of dying.
+
 ## 1.2.36
 
 - **Pairing is a prompt now** — when the bot has no session, or the session is no good anymore, it asks you for your phone number in the console instead of using a fixed number. Type your number, the console clears, and your pairing code shows up big and clean. The bot waits for you to type the code into WhatsApp, then saves the session to the Session folder like normal. Set `PAIRING_NUMBER` in your env vars to skip the prompt on servers without a terminal.

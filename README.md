@@ -7,7 +7,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.36-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.37-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -99,6 +99,11 @@ SESSION=YOUR_SESSION_ID
 ---
 
 ## Features
+
+**NEW in 1.2.37**
+
+- A replaced session (another device took over) now clears itself and re-pairs instead of reconnecting forever
+- The pairing prompt no longer crashes in web terminals like Codespaces
 
 **NEW in 1.2.36**
 
