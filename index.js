@@ -685,7 +685,7 @@ async function startToxic() {
 
     if (!state.creds?.registered) {
       try {
-        await requestPairingWithPrompt(client, { devNumber: DEV_NUMBER });
+        await requestPairingWithPrompt(client);
       } catch (err) {
         console.log('❌ Pairing failed:', err?.message || err);
       }
