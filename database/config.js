@@ -47,7 +47,7 @@ const _GS_DEFAULTS = {
     jid: '', antidelete: 1, gcpresence: 0, events: 0, antidemote: 0, antipromote: 0,
     antilink: 'off', antistatusmention: 'off', antitag: 0, welcome: 0, goodbye: 0,
     warn_limit: 3, antiforeign: 0, custom_welcome: '', custom_goodbye: '', trusted_links: '[]',
-    antisticker: 'off', antispam: 'off', antibot: 'off',
+    antisticker: 'off', antispam: 'off', antibot: 'off', antivirtex: 'off', antihidetag: 'off',
     antibadword: 'off', bad_words: '[]', antigroupstatus: 'off', welcome_image: '', antilinkgc: 'off', stealth: 0,
     antighost: 0, antighost_days: 7, antighost_mode: 'report', antighost_last: 0
 };
@@ -173,7 +173,7 @@ const PG_SCHEMA = [
         antilink TEXT DEFAULT 'off', antistatusmention TEXT DEFAULT 'off', antitag INTEGER DEFAULT 0,
         welcome INTEGER DEFAULT 0, goodbye INTEGER DEFAULT 0, warn_limit INTEGER DEFAULT 3,
         antiforeign INTEGER DEFAULT 0, custom_welcome TEXT DEFAULT '', custom_goodbye TEXT DEFAULT '',
-        trusted_links TEXT DEFAULT '[]', antisticker TEXT DEFAULT 'off',
+        trusted_links TEXT DEFAULT '[]', antisticker TEXT DEFAULT 'off', antivirtex TEXT DEFAULT 'off', antihidetag TEXT DEFAULT 'off',
         antispam TEXT DEFAULT 'off', antibot TEXT DEFAULT 'off',
         antibadword TEXT DEFAULT 'off', bad_words TEXT DEFAULT '[]', antigroupstatus TEXT DEFAULT 'off',
         welcome_image TEXT DEFAULT '', antilinkgc TEXT DEFAULT 'off', stealth INTEGER DEFAULT 0,
@@ -237,6 +237,8 @@ async function tryInitPg() {
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_days INTEGER DEFAULT 7`,
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_mode TEXT DEFAULT 'report'`,
             `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antighost_last BIGINT DEFAULT 0`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antivirtex TEXT DEFAULT 'off'`,
+            `ALTER TABLE group_settings ADD COLUMN IF NOT EXISTS antihidetag TEXT DEFAULT 'off'`,
         ];
         for (const a of alters) { try { await pool.query(a); } catch {} }
         setInterval(() => { pool.query('SELECT 1').catch(() => {}); }, 3 * 60 * 1000);
@@ -329,6 +331,8 @@ async function getGroupSettings(jid) {
         custom_goodbye: row.custom_goodbye || '',
         trusted_links: row.trusted_links || '[]',
         antisticker: row.antisticker || 'off',
+        antivirtex: row.antivirtex || 'off',
+        antihidetag: row.antihidetag || 'off',
         antispam: row.antispam || 'off',
         antibot: (row.antibot === 'warn' || row.antibot === 'remove') ? row.antibot : (row.antibot === 1 || row.antibot === true || row.antibot === '1') ? 'warn' : 'off',
         antibadword: row.antibadword || 'off',
@@ -345,7 +349,7 @@ async function getGroupSettings(jid) {
         antidelete: true, gcpresence: false, events: false, antidemote: false, antipromote: false,
         antilink: 'off', antistatusmention: 'off', antitag: false, welcome: false, goodbye: false,
         warn_limit: 3, antiforeign: false, custom_welcome: '', custom_goodbye: '', trusted_links: '[]',
-        antisticker: 'off', antispam: 'off', antibot: 'off',
+        antisticker: 'off', antispam: 'off', antibot: 'off', antivirtex: 'off', antihidetag: 'off',
         antibadword: 'off', bad_words: '[]', antigroupstatus: 'off',
         welcome_image: '', antilinkgc: 'off', stealth: false,
         antighost: false, antighost_days: 7, antighost_mode: 'report', antighost_last: 0
