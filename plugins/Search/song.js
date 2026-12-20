@@ -5,7 +5,8 @@ export default async (context) => {
   await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
   const formatStylishReply = (message) => {
-    return `╭─❏ 「 SONG 」\n│ ${message}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+    const body = message.split('\n').map((line) => `│ ${line}`).join('\n');
+    return `╭─❏ 「 SONG 」\n${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
   };
 
   if (!text) {
@@ -33,17 +34,13 @@ export default async (context) => {
   const thumbnail = song.thumbnail || "";
   const videoUrl = song.url;
 
-  const response = `╭─❏ 「 SONG 」\n` +
-                  `│ *${title}* found for @${m.sender.split('@')[0].split(':')[0]}! 🎶\n` +
-                  `│🎤 *Artist*: ${artist}\n` +
-                  `│👀 *Views*: ${views}\n` +
-                  `│⏱ *Duration*: ${duration}\n` +
-                  `│📅 *Uploaded*: ${uploaded}\n` +
-                  (thumbnail ? `│🖼 *Thumbnail*: ${thumbnail}\n` : '') +
-                  `│🔗 *Video*: ${videoUrl}\n` +
-                  `╰───────────────
-> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧\n` +
-                  `Powered by Toxic-MD`;
+  const response = `*${title}* found for @${m.sender.split('@')[0].split(':')[0]}! 🎶\n` +
+                  `🎤 *Artist*: ${artist}\n` +
+                  `👀 *Views*: ${views}\n` +
+                  `⏱ *Duration*: ${duration}\n` +
+                  `📅 *Uploaded*: ${uploaded}\n` +
+                  (thumbnail ? `🖼 *Thumbnail*: ${thumbnail}\n` : '') +
+                  `🔗 *Video*: ${videoUrl}`;
 
   await sendInteractive(client, m, formatStylishReply(response));
 };
