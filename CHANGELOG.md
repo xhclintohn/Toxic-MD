@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.41
+
+- **.song reply styling fixed** - the song result was wrapped in the box twice, so it showed two headers and two footers. Now one clean box like the other commands.
+
 ## 1.2.40
 
 - **Sticker reactions off by default** - `.stickerreact` is now optional and OFF by default. The bot reacts with emojis like normal, and only reacts with a sticker when you turn `.stickerreact on`.
