@@ -101,6 +101,10 @@ import { rememberPoll } from './lib/pollSecrets.js';
 import { recordChannelPost, pickMediaFields } from './lib/groupStatusStore.js';
 import { notifyOwnerOfUpdate, maybeSendTestUpdateAlert } from './lib/updateChecker.js';
 import { requestPairingWithPrompt } from './lib/pairingPrompt.js';
+import { installStickerReact } from './lib/stickerReact.js';
+import { HttpsProxyAgent } from 'https-proxy-agent';
+const _proxyUrl = process.env.https_proxy || process.env.HTTPS_PROXY || process.env.http_proxy || process.env.HTTP_PROXY;
+const _proxyAgent = _proxyUrl ? new HttpsProxyAgent(_proxyUrl) : undefined;
 import { recordAntighostActivity } from './lib/antighostStore.js';
 import { startAntighostSweeper } from './lib/antighost.js';
 import { getBannedUsers, banUser, mapLidToPhone, getPhoneFromLid } from './database/config.js';
@@ -589,6 +593,8 @@ async function startToxic() {
     }
 
     const client = toxicConnect({
+      agent: _proxyAgent,
+      fetchAgent: _proxyAgent,
       printQRInTerminal: false,
       syncFullHistory: false,
       markOnlineOnConnect: false,
@@ -624,6 +630,7 @@ async function startToxic() {
       }
     });
 
+    installStickerReact(client);
     global._toxicCurrentClient = client;
     global.currentSock = client;
     currentSock = client;

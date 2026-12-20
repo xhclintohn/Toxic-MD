@@ -28,6 +28,8 @@ import toxicaiFeature from '../features/toxicai.js';
 import afkFeature from '../features/afk.js';
 import mentionResponder from '../features/mentionResponder.js';
 import antisticker from '../features/antisticker.js';
+import antivirtex from '../features/antivirtex.js';
+import antihidetag from '../features/antihidetag.js';
 import antispam from '../features/antispam.js';
 import antibot from '../features/antibot.js';
 import antibadword from '../features/antibadword.js';
@@ -974,6 +976,8 @@ export default async (client, m, chatUpdate, store) => {
                 antistatusmention(client, m).catch(e => console.log('❌ [ANTISTATUSMENTION]:', e.message)),
                 mentionResponder(client, m).catch(e => console.log('❌ [MENTIONRESPONDER]:', e.message)),
                 antisticker(client, m).catch(e => console.log('❌ [ANTISTICKER]:', e.message)),
+                antivirtex(client, m).catch(e => console.log('❌ [ANTIVIRTEX]:', e.message)),
+                antihidetag(client, m).catch(e => console.log('❌ [ANTIHIDETAG]:', e.message)),
                 antispam(client, m).catch(e => console.log('❌ [ANTISPAM]:', e.message)),
                 antibadword(client, m).catch(e => console.log('❌ [ANTIBADWORD]:', e.message)),
                 antigroupstatus(client, m, Owner).catch(e => console.log('❌ [ANTIGROUPSTATUS]:', e.message)),

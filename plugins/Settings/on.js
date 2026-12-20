@@ -12,6 +12,7 @@ const BOT = {
     antiedit: 'Anti-Edit',
     antiviewonce: 'Anti-View Once',
     autoreact: 'Auto-React',
+    stickerreact: 'Sticker Reactions',
     chatbotpm: 'Chatbot PM',
     autoai: 'Auto AI Reply',
     stealth: 'Stealth Mode',

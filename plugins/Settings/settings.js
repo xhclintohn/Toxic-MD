@@ -160,6 +160,13 @@ export default {
           `${prefix}autoreact on`
         ) +
         fmt(
+          'Sticker Reactions',
+          'Reacts with a sticker instead of an emoji everywhere, commands included. Emoji fallback if sticker fails.',
+          settings.stickerreact === false || settings.stickerreact === 'off' ? '❌ OFF' : '✅ ON',
+          `stickerreact on/off`,
+          `stickerreact on`
+        ) +
+        fmt(
           'Stealth Mode',
           'Auto-deletes commands and bot replies 8 seconds after execution.',
           settings.stealth === true || settings.stealth === 'true' ? '✅ ON' : '❌ OFF',
