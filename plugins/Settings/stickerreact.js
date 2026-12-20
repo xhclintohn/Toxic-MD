@@ -8,9 +8,9 @@ const OFF_WORDS = ['off', 'disable', 'disabled', 'deactivate', 'false', '0', 'no
 
 const isOn = (settings) => {
     const value = settings?.stickerreact;
-    if (value === false || value === 0) return false;
-    if (typeof value === 'string' && OFF_WORDS.includes(value.toLowerCase().trim())) return false;
-    return true;
+    if (value === true || value === 1) return true;
+    if (typeof value === 'string' && ON_WORDS.includes(value.toLowerCase().trim())) return true;
+    return false;
 };
 
 export default async (context) => {

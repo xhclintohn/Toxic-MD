@@ -162,7 +162,7 @@ export default {
         fmt(
           'Sticker Reactions',
           'Reacts with a sticker instead of an emoji everywhere, commands included. Emoji fallback if sticker fails.',
-          settings.stickerreact === false || settings.stickerreact === 'off' ? '❌ OFF' : '✅ ON',
+          settings.stickerreact === true || settings.stickerreact === 'on' ? '✅ ON' : '❌ OFF',
           `stickerreact on/off`,
           `stickerreact on`
         ) +

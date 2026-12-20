@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.40
+
+- **Sticker reactions off by default** - `.stickerreact` is now optional and OFF by default. The bot reacts with emojis like normal, and only reacts with a sticker when you turn `.stickerreact on`.
+
 ## 1.2.39
 
 - **Sticker reactions** - new `.stickerreact on/off` feature, on by default. The bot reacts with a sticker instead of an emoji everywhere, autoreact and command reactions included. If the sticker fails it falls back to the emoji, and it never throws. Status reactions stay emoji.
