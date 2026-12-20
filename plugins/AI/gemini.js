@@ -1,56 +1,48 @@
-import fetch from 'node-fetch';
 import { sendInteractive } from '../../lib/sendInteractive.js';
 import { groqChat } from '../../lib/groqChat.js';
 
+const fmt = (msg) => `╭─❏ 「 GEMINI 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
-  export default async (context) => {
-      const { client, m, text, prefix } = context;
-        await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
+async function askGemini(text) {
+    const key = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || '';
+    if (!key) return null;
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ parts: [{ text }] }] }),
+        signal: AbortSignal.timeout(30000)
+    });
+    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+    const data = await res.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+    if (!reply) throw new Error('Gemini returned no text');
+    return reply;
+}
 
-      if (!text) {
-          await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-          return sendInteractive(client, m, `╭─❏ 「 Eʀʀᴏʀ」
-│ Give me something to work with.\n│ Example: ${prefix}gemini What is AI?\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-      }
-      let _km = {};
-      try { _km = await import('../../keys.js'); } catch {}
-      const _groqKeys = _km.GROQ_API_KEYS?.length ? _km.GROQ_API_KEYS : [_km.GROQ_API_KEY || process.env.GROQ_KEY_1 || process.env.GROQ_API_KEY || ''].filter(Boolean);
-      if (!_groqKeys.length) {
-          await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-          return sendInteractive(client, m, `╭─❏ 「 Eʀʀᴏʀ」
-│ No GROQ key set. Add GROQ_KEY_1 to env vars.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-      }
-      const _callGroq = async (payload) => {
-          const tried = new Set();
-          for (let i = 0; i < _groqKeys.length; i++) {
-            const k = (_km.getNextGroqKey?.()) || _groqKeys[i];
-            if (!k || tried.has(k)) continue;
-            tried.add(k);
-            const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${k}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if ((r.status === 429 || r.status === 401 || r.status === 403) && _groqKeys.length > 1) {
-                _km.markKeyFailed?.(k);
-                continue;
+export default {
+    name: 'gemini',
+    aliases: ['geminiai'],
+    description: 'Ask Gemini AI. Usage: .gemini <question>',
+    run: async (context) => {
+        const { client, m, text, prefix } = context;
+        if (!text) {
+            await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
+            return sendInteractive(client, m, fmt(`Give me something to work with.\n│ Example: ${prefix}gemini What is AI?`));
+        }
+        await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } }).catch(() => {});
+        try {
+            let reply = null;
+            try { reply = await askGemini(text); } catch {}
+            if (!reply) {
+                const out = await groqChat({ messages: [{ role: 'user', content: text }], temperature: 0.7, max_tokens: 1024 });
+                reply = out?.reply;
             }
-            return r;
-          }
-          throw new Error('All GROQ keys exhausted');
-      };
-
-      try {
-          await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
-          const { reply } = await groqChat({ messages, temperature: 0.7, max_tokens: 1024 });
-          await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
-          await sendInteractive(client, m, `╭─❏ 「 Gᴇᴍɪɴɪ Rᴇsᴘᴏɴsᴇ」
-│ ${reply}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-      } catch (error) {
-          console.error('Gemini command error:', error);
-          await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
-          return sendInteractive(client, m, `╭─❏ 「 Eʀʀᴏʀ」
-│ Gemini crashed. ${error.message}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-      }
-  };
-  
+            if (!reply) throw new Error('no reply from AI');
+            await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } }).catch(() => {});
+            return sendInteractive(client, m, fmt(reply));
+        } catch (e) {
+            await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
+            return sendInteractive(client, m, fmt(`Gemini crashed: ${e?.message || e}`));
+        }
+    }
+};
