@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="Toxic-MD" width="320" />
+
 # Toxic MD — WhatsApp Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-brightgreen?style=flat-square&logo=node.js)
@@ -221,6 +223,12 @@ Best practices:
 | Session expired | Re-pair your WhatsApp via the pairing link |
 | Bot not responding | Check your server/hosting logs for errors |
 | Ban warning received | Reduce automation frequency and switch to private mode |
+
+---
+
+## Credits
+
+Some features were inspired by [nazedev/hitori](https://github.com/nazedev/hitori) (MIT, © 2024 Naze) and [cheekydavy/mbuvi-md](https://github.com/cheekydavy/mbuvi-md), reimplemented in Toxic-MD style.
 
 ---
 

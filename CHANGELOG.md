@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.39
+
+- **Sticker reactions** - new `.stickerreact on/off` feature, on by default. The bot reacts with a sticker instead of an emoji everywhere, autoreact and command reactions included. If the sticker fails it falls back to the emoji, and it never throws. Status reactions stay emoji.
+- **New logo everywhere** - menu, alive/.bot, thumbnails and README use the new Toxic-MD logo. Stored at assets/logo.png.
+- **Anti-virtex and anti-hidetag** - `.antivirtex` and `.antihidetag` group guards with off/on/warn/kick modes. Ideas from hitori by Naze (MIT), reimplemented.
+- **Audio effects** - `.bass .blown .deep .fast .fat .nightcore .reverse .robot .slow .tupai .earrape` on replied audio, plus `.toptv` round video notes, `.getexif` sticker pack reader and `.urban` dictionary. Ideas from hitori by Naze (MIT), reimplemented.
+- **.gemini fixed, .artist, .location, .botname/.botbio** - Gemini now really calls Gemini with Groq fallback, artist top-10 browse, location pins, owner profile setters, tmpfiles upload fallback. Ideas from mbuvi-md by David Mbuvi (MIT), reimplemented.
+- **Proxy-aware socket** - if https_proxy/HTTPS_PROXY is set in env, the WhatsApp socket and media fetches go through it. No proxy set, no change.
+
 ## 1.2.38
 
 - **Pairing never uses the dev number** - if no number is typed and `PAIRING_NUMBER` is not set, pairing stops with a clear message instead of requesting a code for the developer's number. A failed deploy can no longer spam the dev with pairing requests.
