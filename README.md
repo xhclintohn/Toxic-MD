@@ -1,7 +1,7 @@
 <div align="center">
 
 
-# Toxic MD — WhatsApp Bot
+# Toxic MD - WhatsApp Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-brightgreen?style=flat-square&logo=node.js)
 ![Platform](https://img.shields.io/badge/Platform-WhatsApp-25D366?style=flat-square&logo=whatsapp&logoColor=white)
@@ -244,6 +244,6 @@ Some features were inspired by [nazedev/hitori](https://github.com/nazedev/hitor
 
 Simple • Powerful • Multi-Device WhatsApp Bot
 
-*Built by xh_clinton*
+*Built by xhclinton*
 
 </div>
