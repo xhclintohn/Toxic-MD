@@ -1,5 +1,6 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="Toxic-MD" width="320" />
 
 # Toxic MD — WhatsApp Bot
 
@@ -8,11 +9,11 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.42-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.43-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
-<img src="assets/logo.png" alt="Toxic-MD" width="320" />
+<img src="https://raw.githubusercontent.com/xhclintohn/Music-Clips-Collection/main/images/toxicx.png" width="100%" />
 
 [![Changelog](https://img.shields.io/badge/Changelog-View%20all%20versions-blue?style=for-the-badge)](CHANGELOG.md)
 

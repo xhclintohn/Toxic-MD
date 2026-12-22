@@ -667,7 +667,7 @@ async function startToxic() {
     global.currentSock = client;
     currentSock = client;
 
-    {
+    try {
       const _ur = await import('./lib/usernameResolver.js');
       client.getUsername = (id) => _ur.getUsername(client, id);
       client.getUsernames = (ids) => _ur.getUsernames(client, ids);
@@ -677,6 +677,18 @@ async function startToxic() {
       globalThis.getUsername = client.getUsername;
       globalThis.getCachedUsername = _ur.getCachedUsername;
       globalThis.cacheUsername = _ur.cacheUsername;
+      globalThis.resolveUsernameToJid = client.resolveUsername;
+      globalThis.resolveUserTarget = client.resolveTarget;
+    } catch (e) {
+      console.log('⚠️ usernameResolver unavailable, continuing without it:', e.message);
+      client.getUsername = async () => null;
+      client.getUsernames = async () => ({});
+      client.resolveUsername = async () => null;
+      client.resolveTarget = async () => null;
+      client.primeUsernames = async () => {};
+      globalThis.getUsername = client.getUsername;
+      globalThis.getCachedUsername = () => null;
+      globalThis.cacheUsername = () => {};
       globalThis.resolveUsernameToJid = client.resolveUsername;
       globalThis.resolveUserTarget = client.resolveTarget;
     }

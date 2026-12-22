@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.43
+
+- **Bot no longer dies if usernameResolver is missing** - some panel installs were missing `lib/usernameResolver.js` and the bot crashed on start with ERR_MODULE_NOT_FOUND. It now logs a warning and continues with safe fallbacks. Reinstalling or updating the bot files restores full username features.
+
 ## 1.2.42
 
 - **Session replaced loop fixed** - when another device takes over the session, the bot no longer reloads the same dead session every few seconds forever. It marks that session dead, clears it once, and goes to pairing. Reconnects now use one scheduler with backoff and jitter, old socket listeners are cleaned up, and the attempt counter only resets after a stable minute connected.
