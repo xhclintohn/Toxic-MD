@@ -6,6 +6,7 @@ const __dirname = dirname(__filename);
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
+import crypto from 'crypto';
 
 function isSafeAuthFileName(name) {
     return typeof name === 'string' && name.length > 0 && name.length <= 128 && !name.includes('/') && !name.includes('\\') && !name.includes('..');
@@ -13,6 +14,30 @@ function isSafeAuthFileName(name) {
 
 function looksLikeCreds(obj) {
     return obj && typeof obj === 'object' && (obj.me || obj.signedIdentityKey || obj.noiseKey || obj.signedPreKey);
+}
+
+function sessionHash(value) {
+    return crypto.createHash('sha256').update(String(value || '')).digest('hex');
+}
+
+function markCurrentSessionDead() {
+    try {
+        if (!global._toxicDeadSessionHashes) global._toxicDeadSessionHashes = new Set();
+        const envSession = process.env.SESSION || '';
+        if (envSession) global._toxicDeadSessionHashes.add(sessionHash(envSession.trim()));
+        const sessionFilePath = path.join(__dirname, '..', 'session.json');
+        if (fs.existsSync(sessionFilePath)) {
+            const fileContent = fs.readFileSync(sessionFilePath, 'utf8').trim();
+            if (fileContent) {
+                global._toxicDeadSessionHashes.add(sessionHash(fileContent));
+                try {
+                    const parsed = JSON.parse(fileContent);
+                    const sid = parsed.SESSION_ID || parsed.session || parsed.SESSION || '';
+                    if (sid) global._toxicDeadSessionHashes.add(sessionHash(String(sid).trim()));
+                } catch {}
+            }
+        }
+    } catch {}
 }
 
 async function authenticationn() {
@@ -44,6 +69,11 @@ async function authenticationn() {
                     }
                 }
             }
+        }
+
+        if (sessionData && global._toxicDeadSessionHashes && global._toxicDeadSessionHashes.has(sessionHash(String(sessionData).trim()))) {
+            console.log('⚠️ That session was replaced or logged out, so it will not be loaded again. Pair again for a fresh session.');
+            return;
         }
 
         if (!sessionData || sessionData === 'zokk') {
@@ -136,3 +166,4 @@ async function authenticationn() {
 }
 
 export default authenticationn;
+export { markCurrentSessionDead };
