@@ -95,7 +95,7 @@ import express from 'express';
 import PhoneNumber from 'awesome-phonenumber';
 import { imageToWebp, videoToWebp, writeExifImg, writeExifVid } from './lib/exif.js';
 import { isUrl, generateMessageTag, getBuffer, getSizeMedia, fetchJson, sleep } from './lib/botFunctions.js';
-import authenticationn from './auth/auth.js';
+import authenticationn, { markCurrentSessionDead } from './auth/auth.js';
 import { smsg } from './handlers/smsg.js';
 import { rememberPoll } from './lib/pollSecrets.js';
 import { recordChannelPost, pickMediaFields } from './lib/groupStatusStore.js';
@@ -124,7 +124,7 @@ process.env.FFMPEG_PATH = ffmpegInstaller.path;
 
 const app = express();
 const port = process.env.PORT || 10000;
-global.MESSAGE_CACHE_LIMIT = 50000;
+global.MESSAGE_CACHE_LIMIT = 5000;
 const store = makeStore();
 
 const sessionName = path.join(__dirname, 'Session');
@@ -475,6 +475,21 @@ if (global._toxicLastActivity === undefined) global._toxicLastActivity = Date.no
 let reconnectAttempts = 0;
 const maxReconnectAttempts = 15;
 const baseReconnectDelay = 2000;
+let stableOpenTimer = null;
+let deadSessionBannerShown = false;
+
+function scheduleReconnect(delay) {
+  if (global._toxicShuttingDown || global._toxicReconnectTimer) return;
+  const jitter = Math.floor(Math.random() * 1000);
+  global._toxicReconnectTimer = setTimeout(() => {
+    global._toxicReconnectTimer = null;
+    startToxic();
+  }, Math.max(1000, delay) + jitter);
+}
+
+function backoffDelay(cap) {
+  return Math.min(baseReconnectDelay * Math.pow(2, reconnectAttempts), cap);
+}
 let followed = false;
 
 if (global._toxicCurrentClient === undefined) global._toxicCurrentClient = null;
@@ -510,10 +525,28 @@ async function startToxic() {
 
     memoryCheckInterval = setInterval(() => {
       try {
-        const usedMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
-        if (usedMB > 450) { console.log(`⚠️ High memory: ${usedMB}MB`); if (global.gc) global.gc(); }
+        const mem = process.memoryUsage();
+        const usedMB = Math.round(mem.rss / 1024 / 1024);
+        const heapMB = Math.round(mem.heapUsed / 1024 / 1024);
+        if (heapMB > 200 || usedMB > 450) {
+          try { store.prune(); } catch {}
+          try {
+            if (global._toxicPresenceMap && global._toxicPresenceMap.size > 300) {
+              const keys = [...global._toxicPresenceMap.keys()];
+              for (const k of keys.slice(0, keys.length - 300)) global._toxicPresenceMap.delete(k);
+            }
+            if (global._toxicGroupMetaCache && global._toxicGroupMetaCache.size > 150) {
+              const keys = [...global._toxicGroupMetaCache.keys()];
+              for (const k of keys.slice(0, keys.length - 150)) global._toxicGroupMetaCache.delete(k);
+            }
+            if (global._toxicSeenIds && global._toxicSeenIds.size > 500) global._toxicSeenIds.clear();
+          } catch {}
+          if (global.gc) global.gc();
+          const afterMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
+          console.log(`⚠️ High memory: rss ${usedMB}MB heap ${heapMB}MB, pruned caches, rss now ${afterMB}MB`);
+        }
       } catch (e) {}
-    }, 5 * 60 * 1000);
+    }, 60 * 1000);
 
     watchdogInterval = setInterval(async () => {
       try {
@@ -526,9 +559,8 @@ async function startToxic() {
           global._toxicCurrentClient = null;
           try { cl.ev.removeAllListeners(); } catch {}
           try { cl.ws?.close(); } catch {}
-          if (!global._toxicReconnectTimer) {
-            global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 3000);
-          }
+          scheduleReconnect(backoffDelay(30000));
+          reconnectAttempts++;
         } else {
           try {
             await cl.query({ tag: 'iq', attrs: { to: 's.whatsapp.net', xmlns: 'passive', type: 'set' }, content: [{ tag: 'active', attrs: {} }] });
@@ -1303,7 +1335,8 @@ async function startToxic() {
         global._toxicSessionTs = Math.floor(Date.now() / 1000);
         global._toxicSeenIds = new Map();
         global._toxicRealTime = false;
-        reconnectAttempts = 0;
+        if (stableOpenTimer) clearTimeout(stableOpenTimer);
+        stableOpenTimer = setTimeout(() => { reconnectAttempts = 0; deadSessionBannerShown = false; }, 60 * 1000);
         global._toxicLastActivity = Date.now();
         if (!followed) {
           followed = true;
@@ -1334,8 +1367,9 @@ async function startToxic() {
         if (client.ws && typeof client.ws.on === 'function') {
           client.ws.on('close', () => {
             console.log('🔌 [WS CLOSE] WebSocket closed');
-            if (!global._toxicShuttingDown && !global._toxicReconnectTimer) {
-              global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 3000);
+            if (global._toxicCurrentClient === client) {
+              scheduleReconnect(backoffDelay(30000));
+              reconnectAttempts++;
             }
           });
           client.ws.on('CB:ib', (node) => {
@@ -1371,40 +1405,45 @@ async function startToxic() {
 
       if (connection === "close") {
         if (global._toxicShuttingDown) return;
-        global._toxicCurrentClient = null;
+        if (stableOpenTimer) { clearTimeout(stableOpenTimer); stableOpenTimer = null; }
+        try { client.ev.removeAllListeners(); } catch {}
+        try { client.ws?.removeAllListeners?.(); } catch {}
+        if (global._toxicCurrentClient === client) global._toxicCurrentClient = null;
 
         const sessionReplaced = reason === DisconnectReason.connectionReplaced || reason === 440;
         if (reason === DisconnectReason.loggedOut || reason === 401 || sessionReplaced) {
           if (global._toxicReconnectTimer) { clearTimeout(global._toxicReconnectTimer); global._toxicReconnectTimer = null; }
           try { fs.rmSync(sessionName, { recursive: true, force: true }); } catch (e) {}
           invalidateSettingsCache();
+          if (!deadSessionBannerShown) {
+          deadSessionBannerShown = true;
           console.log(chalk.red(sessionReplaced ? '\n╭─❏ 「 SESSION REPLACED 」' : '\n╭─❏ 「 SESSION LOGGED OUT 」'));
           console.log(chalk.red(sessionReplaced ? '│ Another device took over this session, so I cleared it.' : '│ That session is no good anymore, so I cleared it.'));
           console.log(chalk.yellow('│ Starting the pairing flow again - I will ask for your number.'));
           console.log(chalk.red('╰───────────────\n'));
+          }
+          markCurrentSessionDead();
           global._toxicShuttingDown = false;
           global._toxicCurrentClient = null;
-          if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 2000);
+          scheduleReconnect(5000);
           return;
         }
 
         if (reason === DisconnectReason.connectionClosed || reason === DisconnectReason.connectionLost || reason === DisconnectReason.timedOut || reason === 408 || reason === 503 || reason === 500 || reason === 515) {
-          const delay = Math.min(baseReconnectDelay * Math.pow(1.5, reconnectAttempts), 30000);
+          scheduleReconnect(backoffDelay(30000));
           reconnectAttempts++;
-          if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, delay);
           return;
         }
 
         if (reconnectAttempts < maxReconnectAttempts) {
-          const delay = Math.min(baseReconnectDelay * Math.pow(2, reconnectAttempts), 60000);
+          scheduleReconnect(backoffDelay(60000));
           reconnectAttempts++;
-          if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, delay);
-          return;
-        } else {
-          reconnectAttempts = 0;
-          if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 30000);
           return;
         }
+        console.log('⚠️ [RECONNECT] Too many failed reconnects, waiting 5 minutes before trying again.');
+        reconnectAttempts = 0;
+        scheduleReconnect(5 * 60 * 1000);
+        return;
       }
 
       try { await connectionHandler(client, update, startToxic); } catch (error) {}
@@ -1424,9 +1463,14 @@ async function startToxic() {
         else messageType = 'document';
       }
       const stream = await downloadContentFromMessage(message, messageType);
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-      return buffer;
+      const chunks = [];
+      let total = 0;
+      for await (const chunk of stream) {
+        total += chunk.length;
+        if (total > 64 * 1024 * 1024) throw new Error('Media too large to download');
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks, total);
     };
 
     client.downloadAndSaveMediaMessage = async (message, filename, attachExtension = true) => {
@@ -1442,8 +1486,14 @@ async function startToxic() {
         else messageType = 'document';
       }
       const stream = await downloadContentFromMessage(quoted, messageType);
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+      const chunks = [];
+      let total = 0;
+      for await (const chunk of stream) {
+        total += chunk.length;
+        if (total > 64 * 1024 * 1024) throw new Error('Media too large to download');
+        chunks.push(chunk);
+      }
+      const buffer = Buffer.concat(chunks, total);
       let type = await FileType.fromBuffer(buffer);
       const trueFileName = attachExtension && type?.ext ? (filename + '.' + type.ext) : filename;
       fs.writeFileSync(trueFileName, buffer);
@@ -1455,7 +1505,8 @@ async function startToxic() {
     console.log('❌ [START TOXIC ERROR]:', error);
     global._toxicCurrentClient = null;
     global._toxicIsStarting = false;
-    if (!global._toxicReconnectTimer) global._toxicReconnectTimer = setTimeout(() => { global._toxicReconnectTimer = null; startToxic(); }, 5000);
+    scheduleReconnect(backoffDelay(60000));
+    reconnectAttempts++;
   }
 }
 

@@ -1,1 +1,1 @@
-web: node patch-baileys.js && node index.js
+web: node patch-baileys.js && node --max-old-space-size=384 --expose-gc index.js

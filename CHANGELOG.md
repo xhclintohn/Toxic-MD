@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.42
+
+- **Session replaced loop fixed** - when another device takes over the session, the bot no longer reloads the same dead session every few seconds forever. It marks that session dead, clears it once, and goes to pairing. Reconnects now use one scheduler with backoff and jitter, old socket listeners are cleaned up, and the attempt counter only resets after a stable minute connected.
+- **Memory stays under control with all features on** - message store caps are much tighter (100 chats, 100 messages per chat, 5,000 message map entries, thumbnails stripped), the memory guard prunes caches at 350MB instead of only logging at 450MB, and media downloads are capped at 64MB without quadratic buffer copying. The dyno start command caps the heap at 384MB with gc exposed so the guard can actually reclaim memory.
+
 ## 1.2.41
 
 - **.song reply styling fixed** - the song result was wrapped in the box twice, so it showed two headers and two footers. Now one clean box like the other commands.
