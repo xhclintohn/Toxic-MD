@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.44
+
+- **Session self-repair for repeated WS/session errors** - when the connection keeps closing with session errors that are not logout or replaced (5 closes in a row without a stable minute connected), the bot now repairs itself the way owners were doing by hand. If the bot was loaded with a session ID, the Session folder is cleared completely and the session ID is loaded again fresh. If the bot was paired in the console, only creds and important files are kept (auth database creds, creds.json, lid mappings) and all other session keys are cleared, so pairing is not lost. Repairs are capped at 3 per hour so a dead session cannot loop forever, and logout/replaced handling is unchanged.
+
 ## 1.2.43
 
 - **Bot no longer dies if usernameResolver is missing** - some panel installs were missing `lib/usernameResolver.js` and the bot crashed on start with ERR_MODULE_NOT_FOUND. It now logs a warning and continues with safe fallbacks. Reinstalling or updating the bot files restores full username features.

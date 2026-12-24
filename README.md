@@ -1,18 +1,19 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="Toxic-MD" width="320" />
 
-# Toxic MD - WhatsApp Bot
+# Toxic MD — WhatsApp Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-brightgreen?style=flat-square&logo=node.js)
 ![Platform](https://img.shields.io/badge/Platform-WhatsApp-25D366?style=flat-square&logo=whatsapp&logoColor=white)
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.43-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.44-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
-<img src="assets/logo.png" alt="Toxic-MD" width="320" />
+<img src="https://raw.githubusercontent.com/xhclintohn/Music-Clips-Collection/main/images/toxicx.png" width="100%" />
 
 [![Changelog](https://img.shields.io/badge/Changelog-View%20all%20versions-blue?style=for-the-badge)](CHANGELOG.md)
 
@@ -244,6 +245,6 @@ Some features were inspired by [nazedev/hitori](https://github.com/nazedev/hitor
 
 Simple • Powerful • Multi-Device WhatsApp Bot
 
-*Built by xhclinton*
+*Built by xh_clinton*
 
 </div>

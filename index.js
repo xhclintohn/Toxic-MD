@@ -82,6 +82,7 @@ process.stdout.write = function(chunk, encoding, callback) {
 
 import toxicConnect, { useMultiFileAuthState, useSqliteAuthState, DisconnectReason, downloadContentFromMessage, jidDecode, proto, getContentType, makeCacheableSignalKeyStore, Browsers, generateWAMessageContent, generateWAMessageFromContent, jidNormalizedUser, S_WHATSAPP_NET, ALL_WA_PATCH_NAMES } from '@whiskeysockets/baileys';
 import { makeStore } from './lib/MakeStore.js';
+import { pruneSessionFolder, wipeSessionFolder, shouldRepair } from './lib/sessionRepair.js';
 import crmstore from './lib/crmstore.js';
 global.crmstore = crmstore;
 
@@ -505,7 +506,7 @@ async function startToxic() {
     if (!fs.existsSync(sessionName)) fs.mkdirSync(sessionName, { recursive: true });
 
     await commandsReady;
-    await authenticationn();
+    global._toxicSessionSource = (await authenticationn()) === 'session-id' ? 'session-id' : (global._toxicSessionSource || 'console');
     await restoreFromGist().catch(e => console.log('❌ [DB RESTORE]:', e.message));
 
     if (global._toxicReconnectTimer) {
@@ -616,6 +617,8 @@ async function startToxic() {
         console.log('⚠️ [VERSION] Failed to fetch Baileys version, using fallback:', version.join('.'));
     }
     const { saveCreds, state } = await useSqliteAuthState(sessionName, { migrateFromFolder: sessionName });
+    global._toxicAuthKeys = state.keys;
+    if (global._toxicSessionSource !== 'session-id' && state.creds?.me) global._toxicSessionSource = 'console';
 
     if (state && state.creds) {
       if (!state.creds.myAppStateKeyId) {
@@ -1348,7 +1351,7 @@ async function startToxic() {
         global._toxicSeenIds = new Map();
         global._toxicRealTime = false;
         if (stableOpenTimer) clearTimeout(stableOpenTimer);
-        stableOpenTimer = setTimeout(() => { reconnectAttempts = 0; deadSessionBannerShown = false; }, 60 * 1000);
+        stableOpenTimer = setTimeout(() => { reconnectAttempts = 0; deadSessionBannerShown = false; global._toxicCloseStreak = 0; }, 60 * 1000);
         global._toxicLastActivity = Date.now();
         if (!followed) {
           followed = true;
@@ -1437,6 +1440,25 @@ async function startToxic() {
           markCurrentSessionDead();
           global._toxicShuttingDown = false;
           global._toxicCurrentClient = null;
+          scheduleReconnect(5000);
+          return;
+        }
+
+        global._toxicCloseStreak = (global._toxicCloseStreak || 0) + 1;
+        const repairWindowStart = Date.now() - 60 * 60 * 1000;
+        global._toxicRepairTimes = (global._toxicRepairTimes || []).filter(t => t > repairWindowStart);
+        if (shouldRepair({ streak: global._toxicCloseStreak, repairsInWindow: global._toxicRepairTimes.length })) {
+          global._toxicRepairTimes.push(Date.now());
+          global._toxicCloseStreak = 0;
+          reconnectAttempts = 0;
+          if (global._toxicSessionSource === 'session-id') {
+            console.log('🛠️ [SESSION REPAIR] Repeated session errors - clearing the session folder completely and loading the session ID again.');
+            wipeSessionFolder(sessionName);
+          } else {
+            console.log('🛠️ [SESSION REPAIR] Repeated session errors - keeping creds and important files only, clearing the rest.');
+            try { await global._toxicAuthKeys?.clear(); } catch {}
+            pruneSessionFolder(sessionName);
+          }
           scheduleReconnect(5000);
           return;
         }
