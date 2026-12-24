@@ -149,7 +149,7 @@ async function authenticationn() {
                 fs.writeFileSync(credsPath, credsText, 'utf8');
             }
             console.log('✅ Session Successfully loaded');
-            return;
+            return 'session-id';
         }
 
         if (!looksLikeCreds(parsed)) {
@@ -159,6 +159,7 @@ async function authenticationn() {
 
         fs.writeFileSync(credsPath, decodedText, 'utf8');
         console.log('✅ Session Successfully loaded');
+        return 'session-id';
     } catch (e) {
         console.log('❌ Wrong session — ' + e.message);
         return;
