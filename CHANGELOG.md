@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.46
+
+- **Anti-DM actually blocks now** - fixed stale settings cache reading OFF right after toggling ON, block retries across phone/LID/username forms with mapping priming, and failures retry on the next message instead of cooling down for 10 minutes.
+
 ## 1.2.45
 
 - **Anti-DM** - new `.antidm on/off` (owner only, OFF by default). When ON, anyone who texts the bot privately is blocked immediately. Owner, dev and sudo numbers are never blocked, and groups, status and channels are untouched. Also toggleable with `.on antidm` / `.off antidm`.
