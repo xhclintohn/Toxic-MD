@@ -291,7 +291,7 @@ async function getSettings() {
     const defaults = {
         prefix: '.', mode: 'public', botname: 'TOXIC-MD', startmessage: true,
         chatbotpm: false, autoview: true, autoread: false, antidelete: false, stealth: false,
-        autoai: false, toxicagent: false, anticall: false, antiviewonce: false
+        autoai: false, toxicagent: false, anticall: false, antiviewonce: false, antidm: false
     };
     const s = { ...defaults };
     for (const r of rows) {
