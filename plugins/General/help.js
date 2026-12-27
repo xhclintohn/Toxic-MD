@@ -93,6 +93,7 @@ ${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞�
             autolike: { usage: `${effectivePrefix}autolike <on|off>`, desc: 'Auto like/react to status updates.' },
             autobio: { usage: `${effectivePrefix}autobio <on|off>`, desc: 'Auto update bio with current time.' },
             anticall: { usage: `${effectivePrefix}anticall <on|off>`, desc: 'Auto reject incoming calls and ban caller.' },
+            antidm: { usage: `${effectivePrefix}antidm <on|off>`, desc: 'Block anyone who texts the bot privately. Owner/dev/sudo safe.' },
             antilink: { usage: `${effectivePrefix}antilink <delete|remove|off>`, desc: 'Per-group antilink. delete = warn & delete, remove = kick sender, off = disabled. Must be in a group.' },
             antitag: { usage: `${effectivePrefix}antitag <on|off>`, desc: 'Per-group antitag. Removes members who mass-tag others. Must be in a group.' },
             antistatusmention: { usage: `${effectivePrefix}antistatusmention <delete|remove|off>`, desc: 'Per-group anti status mention. delete = delete & warn, remove = kick, off = disabled. Must be in a group.' },
