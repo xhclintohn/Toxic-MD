@@ -9,7 +9,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.44-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.45-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -66,6 +66,7 @@ Change the bot's reply language anytime with: `.language <code>` (owner only)
 | Highly customizable | Flexible prefix, modes, settings and languages |
 | AI-powered | Auto AI chat with Groq/Llama |
 | Group protection | Anti-link, anti-badword, anti-group-status, anti-delete, view-once recovery and more |
+| Anti-DM | `.antidm on` blocks anyone who texts the bot privately (owner/dev/sudo safe) |
 | Multi-language | 17 languages supported |
 | Auto reports | Daily group stats posted to group status |
 

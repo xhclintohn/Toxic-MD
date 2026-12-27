@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.45
+
+- **Anti-DM** - new `.antidm on/off` (owner only, OFF by default). When ON, anyone who texts the bot privately is blocked immediately. Owner, dev and sudo numbers are never blocked, and groups, status and channels are untouched. Also toggleable with `.on antidm` / `.off antidm`.
+
 ## 1.2.44
 
 - **Session self-repair for repeated WS/session errors** - when the connection keeps closing with session errors that are not logout or replaced (5 closes in a row without a stable minute connected), the bot now repairs itself the way owners were doing by hand. If the bot was loaded with a session ID, the Session folder is cleared completely and the session ID is loaded again fresh. If the bot was paired in the console, only creds and important files are kept (auth database creds, creds.json, lid mappings) and all other session keys are cleared, so pairing is not lost. Repairs are capped at 3 per hour so a dead session cannot loop forever, and logout/replaced handling is unchanged.
