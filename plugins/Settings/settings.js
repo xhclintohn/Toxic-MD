@@ -83,6 +83,13 @@ export default {
           `${prefix}anticall on`
         ) +
         fmt(
+          'Anti-DM Protection',
+          'Blocks anyone who texts the bot privately, immediately. Owner, dev and sudo numbers are never blocked.',
+          settings.antidm ? '✅ ON' : '❌ OFF',
+          `${prefix}antidm on/off`,
+          `${prefix}antidm on`
+        ) +
+        fmt(
           'Chatbot Auto-Reply (PM)',
           'Enables AI chatbot that auto-replies to private messages.',
           settings.chatbotpm ? '✅ ON' : '❌ OFF',

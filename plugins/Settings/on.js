@@ -8,6 +8,7 @@ const BOT = {
     autoread: 'Auto Read',
     autoview: 'Auto View Status',
     anticall: 'Anti-Call',
+    antidm: 'Anti-DM',
     antidelete: 'Anti-Delete',
     antiedit: 'Anti-Edit',
     antiviewonce: 'Anti-View Once',
