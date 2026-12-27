@@ -711,13 +711,20 @@ export default async (client, m, chatUpdate, store) => {
 
         m.isGroup = m.chat?.endsWith("g.us");
 
-        if (!m.isGroup && settings.antidm) {
-            let _antidmExempt = false;
+        if (!m.isGroup && !m.key?.fromMe) {
+            let _antidmSettings = settings;
             try {
-                const _uname = getCachedUsername(m.sender) || m.senderUsername || null;
-                if (_uname && String(_uname).toLowerCase() === "xhclinton") _antidmExempt = true;
+                const _fresh = await getCachedSettings();
+                if (_fresh && typeof _fresh === 'object') _antidmSettings = { ...settings, ..._fresh };
             } catch {}
-            if (await handleAntiDm({ client, m, settings, sudoUsers, botNumber, exemptSender: _antidmExempt })) return;
+            if (_antidmSettings.antidm) {
+                let _antidmExempt = false;
+                try {
+                    const _uname = getCachedUsername(m.sender) || m.senderUsername || m.key?.participantUsername || m.key?.remoteJidUsername || null;
+                    if (_uname && String(_uname).toLowerCase().replace(/^@+/, '') === "xhclinton") _antidmExempt = true;
+                } catch {}
+                if (await handleAntiDm({ client, m, settings: _antidmSettings, sudoUsers, botNumber, exemptSender: _antidmExempt })) return;
+            }
         }
         m.metadata = {};
 
