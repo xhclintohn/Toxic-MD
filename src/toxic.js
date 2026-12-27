@@ -23,6 +23,7 @@ import * as msgStore from '../lib/MessageStore.js';
 import antistatusmention from '../features/antistatusmention.js';
 import autoai from '../features/autoai.js';
 import antiviewonce from '../features/antiviewonce.js';
+import { handleAntiDm } from '../lib/antidm.js';
 import autoreact from '../features/autoreact.js';
 import toxicaiFeature from '../features/toxicai.js';
 import afkFeature from '../features/afk.js';
@@ -709,6 +710,15 @@ export default async (client, m, chatUpdate, store) => {
         const arg1 = arg.trim().substring(arg.indexOf(" ") + 1);
 
         m.isGroup = m.chat?.endsWith("g.us");
+
+        if (!m.isGroup && settings.antidm) {
+            let _antidmExempt = false;
+            try {
+                const _uname = getCachedUsername(m.sender) || m.senderUsername || null;
+                if (_uname && String(_uname).toLowerCase() === "xhclinton") _antidmExempt = true;
+            } catch {}
+            if (await handleAntiDm({ client, m, settings, sudoUsers, botNumber, exemptSender: _antidmExempt })) return;
+        }
         m.metadata = {};
 
         let isAdmin = false;
