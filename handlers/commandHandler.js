@@ -97,6 +97,7 @@ const EXTRA_ALIASES = {
   telesticker:['ts'],
   autoview:   ['autoviewstatus', 'view', 'autostatus', 'statusview'],
   anticall:   ['callpriv', 'nocall', 'callblock'],
+  antidm:     ['anti-dm', 'antipm', 'dmblock', 'blockdm', 'nopm'],
   antidelete: ['antidel', 'nodel', 'savedel', 'recoverdelete'],
   antiedit:   ['antied', 'noedit', 'trackedit', 'edittrack'],
   antiviewonce: ['viewonce', 'vo', 'antionce', 'avoice', 'viewonceprotect'],
