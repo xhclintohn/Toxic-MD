@@ -1,6 +1,7 @@
 import middleware from '../../utils/botUtil/middleware.js';
-import { resolveTargetJid } from '../../lib/lidResolver.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { participantIdentity } from '../../lib/targetResolver.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
 
 export default {
     name: 'tagadmins',
@@ -13,17 +14,12 @@ export default {
 
             if (!m.isGroup) return sendInteractive(client, m, `│ Group only command.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
 
-            const resolveParticipantJid = (p, participants) => {
-                if (p.pn) return String(p.pn).replace(/\D/g, '') + '@s.whatsapp.net';
-                const base = p.jid || p.id || '';
-                if (base && !base.endsWith('@lid')) return base.split(':')[0].split('@')[0].replace(/\D/g, '') + '@s.whatsapp.net';
-                return resolveTargetJid(base, participants);
-            };
-
             try {
                 const participants = groupMetadata?.participants || [];
                 const admins = participants.filter(p => p.admin === 'admin' || p.admin === 'superadmin');
-                const mentions = admins.map(p => resolveParticipantJid(p, participants)).filter(Boolean);
+                await primeGroupUsernames(client, admins, { chat: m.chat }).catch(() => {});
+                const identities = admins.map(p => participantIdentity(p)).filter(identity => identity.mentionJid);
+                const mentions = [...new Set(identities.map(identity => identity.mentionJid))];
 
                 if (!mentions.length) return sendInteractive(client, m, `│ No admins found in this group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
 
@@ -31,7 +27,7 @@ export default {
                     `╭─❏ 「 ADMINS 」`,
                     text ? `│ ${text}` : `│ Calling all admins 📢`,
                     `│ `,
-                    ...mentions.map(id => `│ @${id.split('@')[0]}`),
+                    ...identities.map(identity => `│ ${identity.label}`),
                     `╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
                 ].join('\n');
 

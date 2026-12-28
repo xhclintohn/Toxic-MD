@@ -1,7 +1,10 @@
 import { getWarnCount, addWarn, resetWarn, getGroupSettings } from '../../database/config.js';
 import { resolveTargetJid, resolvePhoneNumber } from '../../lib/lidResolver.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
-import { resolveTarget as resolveUserTarget, pickActionableJid, primeGroupUsernames } from '../../lib/usernameResolver.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
+import { resolveTargetIdentity, participantIdentity, findParticipantIdentity, identityKeys, identityMatchesList } from '../../lib/targetResolver.js';
+const warnKeysOf = (identity) => [...new Set([...identityKeys(identity), identity?.pn, identity?.lid].filter(Boolean))];
+
 
 const DEV_NUMBER = '254114885159';
 
@@ -28,8 +31,10 @@ export default {
         const groupParticipants = groupMeta.participants;
         primeGroupUsernames(client, groupMeta, { chat: m.chat }).catch(() => {});
 
-        const picked = await resolveUserTarget(client, { ...context, participants: groupParticipants }, { participants: groupParticipants, chat: m.chat, order: ['quoted', 'mention', 'text'] });
-        let rawJid = picked?.jid || m.quoted?.sender || m.mentionedJid?.[0];
+        let targetIdentity = await resolveTargetIdentity(client, context, { participants: groupParticipants }).catch(() => null);
+        let rawJid = targetIdentity?.participantJid || targetIdentity?.jid || m.quoted?.sender || m.mentionedJid?.[0];
+        if (!targetIdentity && rawJid) targetIdentity = findParticipantIdentity(groupParticipants, participantIdentity(rawJid)) || participantIdentity(rawJid);
+        const picked = targetIdentity ? { jid: targetIdentity.participantJid || targetIdentity.jid, label: targetIdentity.label } : null;
         if (!rawJid) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, `╭─❏ 「 WARN 」
@@ -37,17 +42,17 @@ export default {
         }
 
         const participants = groupParticipants;
-        const target = picked?.jid || resolveTargetJid(rawJid, participants) || pickActionableJid(rawJid, participants);
+        const target = picked?.jid || resolveTargetJid(rawJid, participants) || rawJid;
         if (!target) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, `╭─❏ 「 WARN 」
 │ Couldn't find that person in this group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
-        const _targetNum = target.split('@')[0].replace(/\D/g, '');
         const _botNum = (client.user.id.split(':')[0].split('@')[0].replace(/\D/g, ''));
         const _botLid = (client.user?.lid || '').split(':')[0].split('@')[0].replace(/\D/g, '');
-      if (_targetNum === DEV_NUMBER || _targetNum === _botNum || (_botLid && _targetNum === _botLid)) {
+        const _protected = [DEV_NUMBER, _botNum, _botLid ? 'lid:' + _botLid : '', client.user?.username ? '@' + client.user.username : ''].filter(Boolean);
+        if (identityMatchesList(_protected, targetIdentity)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, `╭─❏ 「 WARN 」
 │ That command cannot be used on the dev or the bot.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
@@ -56,16 +61,21 @@ export default {
         try {
             const gs = await getGroupSettings(m.chat);
             const warnLimit = gs.warn_limit || 3;
-            const userNum = target.split('@')[0].split(':')[0];
-            const count = await addWarn(m.chat, userNum);
+            const warnKeys = warnKeysOf(targetIdentity);
+            const storeKey = targetIdentity.storeKey || warnKeys[0] || target.split('@')[0].split(':')[0];
+            const priorCounts = await Promise.all(warnKeys.map(k => getWarnCount(m.chat, k).catch(() => 0)));
+            const prior = priorCounts.reduce((sum, n) => sum + (Number(n) || 0), 0);
+            for (const k of warnKeys) await resetWarn(m.chat, k).catch(() => {});
+            let count = prior + 1;
+            for (let i = 0; i < Math.min(count, warnLimit); i++) await addWarn(m.chat, storeKey);
 
             if (count >= warnLimit) {
-                await resetWarn(m.chat, userNum);
+                await resetWarn(m.chat, storeKey);
                 try { await client.groupParticipantsUpdate(m.chat, [target], 'remove'); } catch {}
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
                 return client.sendMessage(m.chat, {
                     text: `╭─❏ 「 KICKED」
-│ @${userNum} hit \`${count}/${warnLimit}\` warns.\n│ Bye bye rat 👋\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`,
+│ ${picked.label} hit \`${count}/${warnLimit}\` warns.\n│ Bye bye rat 👋\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`,
                     mentions: [target]
                 });
             }
@@ -73,7 +83,7 @@ export default {
             await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
             return client.sendMessage(m.chat, {
                 text: `╭─❏ 「 WARNED」
-│ @${userNum}\n│ Warns: \`${count}/${warnLimit}\`\n│ One more and it's the door.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`,
+│ ${picked.label}\n│ Warns: \`${count}/${warnLimit}\`\n│ One more and it's the door.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`,
                 mentions: [target]
             });
         } catch (error) {
