@@ -20,13 +20,13 @@ export default async (context) => {
                 const action = _ON.has(value);
                 if (!!settings.antidm === action) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-                    return await sendInteractive(client, m, fmt(`AntiDM is already ${action ? 'ON' : 'OFF'}.\n│ \n│ 📌 Usage: ${prefix}antidm on | ${prefix}antidm off`));
+                    return await sendInteractive(client, m, fmt(`AntiDM is already ${action ? 'ON' : 'OFF'}.`));
                 }
                 await updateSetting('antidm', action);
                 await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
                 return await sendInteractive(client, m, fmt(action
-                    ? `AntiDM ON! 🚫 Anyone who texts me privately gets blocked immediately.\n│ Owner, dev and sudo numbers are safe.\n│ \n│ 📌 Usage: ${prefix}antidm on | ${prefix}antidm off`
-                    : `AntiDM OFF. Private messages are welcome again.\n│ \n│ 📌 Usage: ${prefix}antidm on | ${prefix}antidm off`));
+                    ? `AntiDM ON ✅\n│ Anyone who texts me privately gets blocked.\n│ Owner, dev and sudo are safe.`
+                    : `AntiDM OFF ❌\n│ Private messages are open again.`));
             }
 
             await client.sendMessage(m.chat, { react: { text: '📋', key: m.reactKey } });
