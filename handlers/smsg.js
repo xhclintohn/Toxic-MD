@@ -122,6 +122,12 @@ function seedParticipants(conn, participants) {
         if (n.length >= 7 && n.length <= 15) pnJid = n + '@s.whatsapp.net';
       }
       if (lidJid && pnJid) storePair(conn, lidJid, pnJid);
+      const uname = p.username || p.userName || p.user_name || '';
+      if (uname && typeof globalThis.cacheUsername === 'function') {
+        if (id) globalThis.cacheUsername(id, uname);
+        if (lidJid) globalThis.cacheUsername(lidJid, uname);
+        if (pnJid) globalThis.cacheUsername(pnJid, uname);
+      }
     } catch {}
   }
 }
@@ -171,13 +177,23 @@ function smsg(conn, m, store, resolvedChatJid = null) {
     if (!rawSender) rawSender = m.chat;
     rawSender = resolveLidToJid(rawSender);
     m.sender = conn.decodeJid(rawSender);
-    m.senderLid = isLidJid(m.key.participant) ? m.key.participant
-      : (isLidJid(m.key.remoteJid) ? m.key.remoteJid : null);
+    const _forms = m.isGroup
+      ? [m.key.participant, m.key.participantAlt]
+      : [m.key.remoteJid, m.key.remoteJidAlt];
+    if (m.fromMe && conn.user?.id) _forms.push(conn.user.id, conn.user.lid);
+    m._senderForms = [...new Set([...(Array.isArray(m._senderForms) ? m._senderForms : []), ..._forms, m.sender].filter(Boolean))];
+    m.senderLid = m._senderForms.find(f => isLidJid(f)) || null;
+    m.senderPn = m._senderForms.find(f => isPnJid(f)) || null;
+    m.senderUsername = m.senderUsername || m.key.participantUsername || m.key.remoteJidUsername || m.key.username || null;
+    if (m.senderUsername && typeof globalThis.cacheUsername === 'function') {
+      for (const f of m._senderForms) globalThis.cacheUsername(f, m.senderUsername);
+    }
 
     if (m.isGroup) {
       let rawParticipant = preferPhoneJid(m.key.participant, m.key.participantAlt) || "";
       rawParticipant = resolveLidToJid(rawParticipant);
       m.participant = conn.decodeJid(rawParticipant) || "";
+      m._participantForms = [...new Set([m.key.participant, m.key.participantAlt, m.participant].filter(Boolean))];
     }
 
     // Still on LID? ask Baileys lidMapping and cache for next time
@@ -251,6 +267,8 @@ function smsg(conn, m, store, resolvedChatJid = null) {
     m.quoted = quoted || null;
 
     let rawMentionedJid = m.msg?.contextInfo?.mentionedJid || [];
+    m.mentionedJidRaw = [...rawMentionedJid];
+    m._mentionedForms = [...new Set([...rawMentionedJid, ...(m.msg?.contextInfo?.mentionedJidAlt || [])].filter(Boolean))];
     m.mentionedJid = rawMentionedJid.map(jid => {
       if (jid && jid.endsWith('@lid')) {
         return resolveLidToJid(jid);
@@ -284,11 +302,18 @@ function smsg(conn, m, store, resolvedChatJid = null) {
           m.quoted.id?.startsWith("BAE5") && m.quoted.id.length === 16;
 
         let quotedSender = m.msg?.contextInfo?.participant;
+        m.quoted._senderForms = [...new Set([m.msg?.contextInfo?.participant, m.msg?.contextInfo?.participantAlt].filter(Boolean))];
+        m.quoted.senderRaw = quotedSender || '';
+        m.quoted.senderLid = m.quoted._senderForms.find(f => isLidJid(f)) || null;
+        m.quoted.senderPn = m.quoted._senderForms.find(f => isPnJid(f)) || null;
+        m.quoted.senderUsername = m.msg?.contextInfo?.participantUsername || null;
         if (quotedSender && quotedSender.endsWith('@lid')) {
           quotedSender = resolveLidToJid(quotedSender);
         }
         m.quoted.sender = conn.decodeJid(quotedSender);
-        m.quoted.fromMe = m.quoted.sender === conn.decodeJid(conn.user?.id);
+        if (m.quoted.sender && !m.quoted._senderForms.includes(m.quoted.sender)) m.quoted._senderForms.push(m.quoted.sender);
+        const _botForms = [conn.decodeJid(conn.user?.id), conn.user?.lid].filter(Boolean).map(f => String(f).replace(/:\d+@/, '@'));
+        m.quoted.fromMe = m.quoted._senderForms.some(f => _botForms.includes(String(f).replace(/:\d+@/, '@')));
 
         m.quoted.text =
           m.quoted.text ||
@@ -300,6 +325,7 @@ function smsg(conn, m, store, resolvedChatJid = null) {
           "";
 
         let quotedMentioned = m.msg?.contextInfo?.mentionedJid || [];
+        m.quoted.mentionedJidRaw = [...quotedMentioned];
         m.quoted.mentionedJid = quotedMentioned.map(jid => {
           if (jid && jid.endsWith('@lid')) {
             return resolveLidToJid(jid);
@@ -335,7 +361,7 @@ function smsg(conn, m, store, resolvedChatJid = null) {
 
   if (m.key) {
     const _rjid = m.chat || m.key.remoteJid || '';
-    const _part = m.isGroup ? (m.participant || m.sender || m.key.participant || '') : '';
+    const _part = m.isGroup ? (m.key.participant || m.participant || m.sender || '') : '';
     m.reactKey = {
       id: m.key.id,
       remoteJid: _rjid,

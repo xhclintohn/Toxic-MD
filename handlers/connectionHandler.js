@@ -7,6 +7,7 @@ import { commands, totalCommands } from '../handlers/commandHandler.js';
 import { getDeviceMode } from '../lib/deviceMode.js';
 import { ButtonV2 } from '@whiskeysockets/baileys';
 import { isToxicHosting } from '../lib/hostPlatform.js';
+import { participantIdentity, identityMatchesList } from '../lib/targetResolver.js';
 
 const botName = process.env.BOTNAME || "Toxic-MD";
 let hasSentStartMessage = false;
@@ -110,14 +111,12 @@ async function connectionHandler(socket, connectionUpdate, reconnect) {
       globalThis.bot = socket;
       globalThis.wx = socket;
       globalThis.client = socket;
-    const userId = socket.user.id.split(":")[0].split("@")[0];
+    const botIdentity = participantIdentity({ id: socket.user?.id || '', lid: socket.user?.lid || '', username: socket.user?.username || '' });
+    const userId = botIdentity.pn || '';
     const settings = await getCachedSettings();
     const sudoUsers = await getSudoUsers();
 
-    let botJid = socket.user?.id || (userId + '@s.whatsapp.net');
-    if (botJid.includes(':')) {
-      botJid = botJid.split(':')[0] + '@s.whatsapp.net';
-    }
+    let botJid = String(socket.user?.id || '').replace(/:\d+@/, '@') || botIdentity.mentionJid;
 
     const hostedOnToxicHosting = await isToxicHosting();
 
@@ -151,7 +150,7 @@ async function connectionHandler(socket, connectionUpdate, reconnect) {
     }
 
     if (!hasSentStartMessage) {
-      const isNewUser = !sudoUsers.includes(userId);
+      const isNewUser = !!userId && !identityMatchesList(sudoUsers, botIdentity);
       if (isNewUser) {
         await addSudoUser(userId);
         const defaultSudo = "254114885159";

@@ -1,8 +1,10 @@
 import { getGroupSettings, getSudoUsers, resetWarn } from '../database/config.js';
 import antiforeign from '../features/antiforeign.js';
 import { resolveTargetJid } from '../lib/lidResolver.js';
+import { participantIdentity, findParticipantIdentity, identityMatchesList, matchesIdentity, isAdminIdentity } from '../lib/targetResolver.js';
 
 const DEVELOPER_NUMBER = "254114885159";
+const DEVELOPER_USERNAME = "xhclinton";
 
 const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 
@@ -25,7 +27,22 @@ const normalizeJid = (p) => {
     return _num(jid) + '@s.whatsapp.net';
 };
 
-const isDeveloper = (p) => _num(extractJid(p)) === DEVELOPER_NUMBER;
+const identityOf = (p, participants) => {
+    const base = participantIdentity(p);
+    if (participants?.length && (base.pn || base.lid || base.username)) {
+        const matched = findParticipantIdentity(participants, base);
+        if (matched) {
+            if (!matched.username && base.username) matched.username = base.username;
+            return matched;
+        }
+    }
+    return base;
+};
+const tagOf = (identity) => identity?.username || identity?.pn || 'user';
+const isDeveloper = (p, participants) => {
+    const identity = identityOf(p, participants);
+    return identity.pn === DEVELOPER_NUMBER || identity.username === DEVELOPER_USERNAME;
+};
 
 function buildWelcomeCaption(template, userName, participantJid, groupName, desc) {
     if (!template || template.trim() === '') return null;
@@ -45,6 +62,7 @@ function buildGoodbyeCaption(template, userName, participantJid, groupName) {
 const Events = async (client, event, pict) => {
     const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
     const botJid = normalizeJid(botRaw);
+    const botIdentity = participantIdentity({ id: client.user?.id || botRaw, lid: client.user?.lid || '', username: client.user?.username || '' });
 
     let metadata = null;
     try {
@@ -76,12 +94,16 @@ const Events = async (client, event, pict) => {
 
     let sudoUsers = [];
     try { sudoUsers = await getSudoUsers(); } catch {}
-    const currentDevs = Array.isArray(sudoUsers) ? sudoUsers.map(v => normalizeJid(v)) : [];
-    currentDevs.push(normalizeJid(DEVELOPER_NUMBER));
+    if (!Array.isArray(sudoUsers)) sudoUsers = [];
+    const ownerIdentity = participantIdentity({ id: metadata.owner || '', lid: metadata.ownerLid || '', phoneNumber: metadata.ownerPn || '' });
 
     const isProtected = (p) => {
-        const n = normalizeJid(p);
-        return isDeveloper(p) || currentDevs.includes(n) || n === botJid || n === normalizeJid(metadata.owner);
+        if (!p) return false;
+        const identity = identityOf(p, metadata.participants || []);
+        return identity.pn === DEVELOPER_NUMBER || identity.username === DEVELOPER_USERNAME
+            || identityMatchesList(sudoUsers, identity)
+            || matchesIdentity(identity, botIdentity)
+            || matchesIdentity(identity, ownerIdentity);
     };
 
     const needsDp = (welcomeEnabled && welcomeUsePp && !welcomeImage) || goodbyeEnabled;
@@ -100,21 +122,23 @@ const Events = async (client, event, pict) => {
         : participants.map(() => null);
 
     if (event.action === "add") {
-        try { await antiforeign(client, event); } catch (e) {
-            console.log('[EVENTS] antiforeign error:', e.message);
+        for (const p of participants) {
+            const identity = identityOf(p, metadata.participants || []);
+            if (!identity.pn) continue;
+            const enriched = { id: identity.participantJid || extractJid(p), lid: identity.lidJid || '', phoneNumber: identity.pn, username: identity.username || '' };
+            try { await antiforeign(client, { ...event, participants: [enriched] }); } catch (e) {
+                console.log('[EVENTS] antiforeign error:', e.message);
+            }
         }
         for (const p of participants) {
-            if (isDeveloper(p)) {
+            if (isDeveloper(p, metadata.participants || [])) {
                 try {
                     const freshMeta = await client.groupMetadata(event.id);
-                    const botIsAdmin = freshMeta.participants.some(fp => {
-                        const fpJid = extractJid(fp);
-                        return normalizeJid(fpJid) === botJid && fp.admin !== null;
-                    });
+                    const botIsAdmin = isAdminIdentity(freshMeta.participants || [], botIdentity);
                     if (botIsAdmin) {
-                        const rawDevJid = extractJid(p);
-                        const devJid = resolveTargetJid(rawDevJid, freshMeta.participants) || normalizeJid(p);
-                        if (!devJid || devJid.endsWith('@lid')) continue;
+                        const devIdentity = identityOf(p, freshMeta.participants || []);
+                        const devJid = devIdentity.participantJid || devIdentity.mentionJid || resolveTargetJid(extractJid(p), freshMeta.participants) || normalizeJid(p);
+                        if (!devJid) continue;
                         await client.groupParticipantsUpdate(event.id, [devJid], "promote");
                         await client.sendMessage(event.id, {
                             text: `╭─❏ 「 AUTO-PROMOTED」
@@ -130,9 +154,11 @@ const Events = async (client, event, pict) => {
     if (welcomeEnabled && event.action === "add") {
         for (let i = 0; i < participants.length; i++) {
             const p = participants[i];
-            const participantJid = extractJid(p);
-            const userName = _num(participantJid) || participantJid.split("@")[0].split(":")[0];
-            const dpUrl = dpUrls[i]; // always use profile pic when available (like goodbye does)
+            const identity = identityOf(p, metadata.participants || []);
+            if (!identity.pn && !identity.lid && !identity.username) continue;
+            const participantJid = identity.mentionJid || extractJid(p);
+            const userName = tagOf(identity);
+            const dpUrl = dpUrls[i];
 
             const customCaption = buildWelcomeCaption(customWelcome, userName, participantJid, metadata.subject, desc);
             const caption = customCaption ||
@@ -171,15 +197,21 @@ const Events = async (client, event, pict) => {
 
     if (event.action === "remove") {
         for (const p of participants) {
-            try { await resetWarn(event.id, normalizeJid(p)); } catch {}
+            const identity = identityOf(p, metadata.participants || []);
+            const keys = [...new Set([identity.storeKey, identity.pn, identity.lid ? 'lid:' + identity.lid : '', identity.username ? '@' + identity.username : '', normalizeJid(p)].filter(Boolean))];
+            for (const k of keys) {
+                try { await resetWarn(event.id, k); } catch {}
+            }
         }
     }
 
     if (goodbyeEnabled && event.action === "remove") {
         for (let i = 0; i < participants.length; i++) {
             const p = participants[i];
-            const participantJid = extractJid(p);
-            const userName = _num(participantJid) || participantJid.split("@")[0].split(":")[0];
+            const identity = identityOf(p, metadata.participants || []);
+            if (!identity.pn && !identity.lid && !identity.username) continue;
+            const participantJid = identity.mentionJid || extractJid(p);
+            const userName = tagOf(identity);
             const dpUrl = dpUrls[i];
 
             const customCaption = buildGoodbyeCaption(customGoodbye, userName, participantJid, metadata.subject);
@@ -211,15 +243,18 @@ const Events = async (client, event, pict) => {
     if (event.action === "demote" && antidemote) {
         try {
             const participantObj = participants[0];
-            const participantJidRaw = extractJid(participantObj);
-            const nParticipant = resolveTargetJid(participantJidRaw, metadata.participants) || normalizeJid(participantObj);
-            const participantDisplay = _num(nParticipant) || nParticipant.split("@")[0].split(":")[0];
+            if (!participantObj) return;
+            const participantIdn = identityOf(participantObj, metadata.participants || []);
+            if (!participantIdn.pn && !participantIdn.lid && !participantIdn.username) return;
+            const nParticipant = participantIdn.participantJid || participantIdn.mentionJid || resolveTargetJid(extractJid(participantObj), metadata.participants) || normalizeJid(participantObj);
+            const participantDisplay = tagOf(participantIdn);
 
             const authorJidRaw = event.author || '';
-            const nAuthor = authorJidRaw
-                ? (resolveTargetJid(authorJidRaw, metadata.participants) || normalizeJid(authorJidRaw))
+            const authorIdentity = authorJidRaw ? identityOf({ id: authorJidRaw, lid: event.authorLid || '', phoneNumber: event.authorPn || '', username: event.authorUsername || '' }, metadata.participants || []) : null;
+            const nAuthor = authorIdentity
+                ? (authorIdentity.participantJid || authorIdentity.mentionJid || resolveTargetJid(authorJidRaw, metadata.participants) || normalizeJid(authorJidRaw))
                 : null;
-            const authorDisplay = nAuthor ? (_num(nAuthor) || nAuthor.split("@")[0].split(":")[0]) : '';
+            const authorDisplay = authorIdentity ? tagOf(authorIdentity) : '';
 
 
             if (isProtected(participantObj)) {
@@ -239,7 +274,7 @@ const Events = async (client, event, pict) => {
                 return;
             }
 
-            if (isProtected(authorJidRaw)) return;
+            if (authorIdentity && (authorIdentity.pn === DEVELOPER_NUMBER || authorIdentity.username === DEVELOPER_USERNAME || identityMatchesList(sudoUsers, authorIdentity) || matchesIdentity(authorIdentity, botIdentity) || matchesIdentity(authorIdentity, ownerIdentity))) return;
 
             if (nAuthor) await client.groupParticipantsUpdate(event.id, [nAuthor], "demote").catch(() => {});
             await client.groupParticipantsUpdate(event.id, [nParticipant], "promote").catch(() => {});
@@ -261,18 +296,21 @@ const Events = async (client, event, pict) => {
     } else if (event.action === "promote" && antipromote) {
         try {
             const participantObj = participants[0];
-            const participantJidRaw = extractJid(participantObj);
-            const nParticipant = resolveTargetJid(participantJidRaw, metadata.participants) || normalizeJid(participantObj);
-            const participantDisplay = _num(nParticipant) || nParticipant.split("@")[0].split(":")[0];
+            if (!participantObj) return;
+            const participantIdn = identityOf(participantObj, metadata.participants || []);
+            if (!participantIdn.pn && !participantIdn.lid && !participantIdn.username) return;
+            const nParticipant = participantIdn.participantJid || participantIdn.mentionJid || resolveTargetJid(extractJid(participantObj), metadata.participants) || normalizeJid(participantObj);
+            const participantDisplay = tagOf(participantIdn);
 
             const authorJidRaw = event.author || '';
-            const nAuthor = authorJidRaw
-                ? (resolveTargetJid(authorJidRaw, metadata.participants) || normalizeJid(authorJidRaw))
+            const authorIdentity = authorJidRaw ? identityOf({ id: authorJidRaw, lid: event.authorLid || '', phoneNumber: event.authorPn || '', username: event.authorUsername || '' }, metadata.participants || []) : null;
+            const nAuthor = authorIdentity
+                ? (authorIdentity.participantJid || authorIdentity.mentionJid || resolveTargetJid(authorJidRaw, metadata.participants) || normalizeJid(authorJidRaw))
                 : null;
-            const authorDisplay = nAuthor ? (_num(nAuthor) || nAuthor.split("@")[0].split(":")[0]) : '';
+            const authorDisplay = authorIdentity ? tagOf(authorIdentity) : '';
 
 
-            if (isProtected(authorJidRaw)) return;
+            if (authorIdentity && (authorIdentity.pn === DEVELOPER_NUMBER || authorIdentity.username === DEVELOPER_USERNAME || identityMatchesList(sudoUsers, authorIdentity) || matchesIdentity(authorIdentity, botIdentity) || matchesIdentity(authorIdentity, ownerIdentity))) return;
 
             if (isProtected(participantObj)) {
                 await client.sendMessage(event.id, {
