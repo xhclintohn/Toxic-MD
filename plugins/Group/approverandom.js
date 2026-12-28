@@ -1,4 +1,6 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { participantIdentity, matchesIdentity } from '../../lib/targetResolver.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
 
 const fmt = (msg) => `╭─❏ 「 APPROVE 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
@@ -21,25 +23,23 @@ async function _requestPhone(client, req) {
     return '';
 }
 
-const _idsOf = (p) => {
-    const ids = new Set();
-    for (const v of [p?.phoneNumber, p?.phone_number, p?.pn, p?.id, p?.jid, p?.lid]) {
-        const n = _num(v);
-        if (n) ids.add(n);
-    }
-    return ids;
-};
-
 async function _botIsAdmin(client, chat) {
     try {
         const meta = await client.groupMetadata(chat);
-        const botIds = new Set([client.user?.id, client.user?.lid].map(_num).filter(Boolean));
+        const botIdentity = participantIdentity({ id: client.user?.id || '', lid: client.user?.lid || '', username: client.user?.username || '' });
         return (meta.participants || []).some(p =>
-            (p.admin === 'admin' || p.admin === 'superadmin') && [..._idsOf(p)].some(n => botIds.has(n)));
+            (p.admin === 'admin' || p.admin === 'superadmin') && matchesIdentity(participantIdentity(p), botIdentity));
     } catch {
         return false;
     }
 }
+
+const _requestLabel = (req, phone) => {
+    const identity = participantIdentity({ id: req.jid || '', phoneNumber: phone || req.phone_number || req.phoneNumber || req.pn || '', username: req.username || req.userName || '' });
+    if (identity.username) return '@' + identity.username;
+    if (identity.pn) return '+' + identity.pn;
+    return identity.label;
+};
 
 const _shuffle = (arr) => {
     const a = [...arr];
@@ -125,8 +125,10 @@ export default {
             }
         }
 
-        const phones = await Promise.all(approvedReqs.slice(0, 10).map(req => _requestPhone(client, req).catch(() => '')));
-        const approvedList = phones.filter(Boolean).map(p => '+' + p);
+        const shownReqs = approvedReqs.slice(0, 10);
+        await primeGroupUsernames(client, shownReqs.map(req => ({ id: req.jid, username: req.username || '' })), { chat: m.chat }).catch(() => {});
+        const phones = await Promise.all(shownReqs.map(req => _requestPhone(client, req).catch(() => '')));
+        const approvedList = shownReqs.map((req, i) => _requestLabel(req, phones[i]));
 
         await client.sendMessage(m.chat, { react: { text: approved ? '✅' : '❌', key: m.reactKey } }).catch(() => {});
 
