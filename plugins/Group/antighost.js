@@ -3,6 +3,8 @@ import { sendInteractive } from '../../lib/sendInteractive.js';
 import { getGroupSettings, updateGroupSetting } from '../../database/config.js';
 import { getAntighostGroup, ensureAntighostGroup, parseDaysArg, computeInactive, chunk, fmtAgo, DAY_MS } from '../../lib/antighostStore.js';
 import { runAntighostCycle, sendAntighostReport } from '../../lib/antighost.js';
+import { senderIdentity, participantIdentity } from '../../lib/targetResolver.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
 
 const BOX = (title, lines) => {
   const body = (Array.isArray(lines) ? lines : [lines]).map(l => `│ ${l}`).join('\n');
@@ -17,6 +19,7 @@ const fmtDate = (ms) => {
 async function sendGhostList(client, m, days, prefix) {
   const meta = await client.groupMetadata(m.chat);
   const participants = meta?.participants || [];
+  await primeGroupUsernames(client, meta, { chat: m.chat }).catch(() => {});
   const entry = getAntighostGroup(m.chat);
   const users = entry?.users || {};
   const cutoff = Date.now() - days * DAY_MS;
@@ -40,9 +43,10 @@ async function sendGhostList(client, m, days, prefix) {
     const rows = [];
     page.forEach((g, i) => {
       const n = pi * 50 + i + 1;
-      const label = g.name ? `${g.name} (@${g.jid.split('@')[0]})` : `@${g.jid.split('@')[0]}`;
+      const tag = g.label || participantIdentity(g.jid).label;
+      const label = g.name ? `${g.name} (${tag})` : tag;
       rows.push(`${n}. ${label} — ${fmtAgo(g.lastSeen)}`);
-      mentions.push(g.jid);
+      mentions.push(g.mentionJid || g.jid);
     });
     const h = pi === 0 ? head : [`Ghosts ${pi * 50 + 1}–${pi * 50 + page.length} (continued)`];
     await client.sendMessage(m.chat, { text: BOX('ANTIGHOST', [...h, '', ...rows]), mentions });
@@ -109,7 +113,7 @@ export default {
       }
 
       if (sub === 'kick' || sub === 'remove') {
-        const result = await runAntighostCycle(client, m.chat, { days, mode: 'kick', senderJid: m.sender });
+        const result = await runAntighostCycle(client, m.chat, { days, mode: 'kick', senderJid: senderIdentity(m, context.participants || context.groupMetadata?.participants || []) });
         await sendAntighostReport(client, m.chat, result, { prefix: pfx });
         await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } }).catch(() => {});
         return;

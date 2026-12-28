@@ -1,37 +1,58 @@
 import middleware from '../../utils/botUtil/middleware.js';
 import { getBinaryNodeChild, getBinaryNodeChildren } from '@whiskeysockets/baileys';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { resolveTargetIdentity, participantIdentity, matchesIdentity } from '../../lib/targetResolver.js';
 
 export default async (context) => {
     await middleware(context, async () => {
         const { client, m, participants, botname, groupMetadata, text, pushname } = context;
         await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
-        if (!text) {
-            await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return sendInteractive(client, m, `╭─❏ 「 ERROR」
-│ Provide number to be added.\n│ Format: add 254114885159\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
-        }
+        const memberIdentities = (participants || []).map(user => participantIdentity(user));
+        const alreadyMember = (identity) => !!identity && memberIdentities.some(member => matchesIdentity(member, identity));
 
-        const _participants = participants.map((user) => user.id.split(':')[0] + '@s.whatsapp.net');
-
-        const numberList = text.split(',')
+        const numberList = (text || '').split(',')
+            .map((v) => v.trim())
+            .filter((v) => /^\+?[\d\s\-()]+$/.test(v))
             .map((v) => v.replace(/[^0-9]/g, ''))
-            .filter((v) => v.length > 4 && v.length < 20 && !_participants.includes(v + '@s.whatsapp.net'));
+            .filter((v) => v.length > 4 && v.length < 20 && !alreadyMember(participantIdentity(v + '@s.whatsapp.net')));
 
         const checkedUsers = await Promise.all(
-            numberList.map(async (v) => {
+            [...new Set(numberList)].map(async (v) => {
                 const exists = await client.onWhatsApp(v + '@s.whatsapp.net');
-                return { num: v, exists: exists?.[0]?.exists };
+                return { num: v, exists: exists?.[0]?.exists, lid: exists?.[0]?.lid || '' };
             })
         );
 
-        const users = checkedUsers.filter(v => v.exists).map(v => v.num + '@c.us');
+        const users = [];
+        const knownLabels = new Map();
+        for (const entry of checkedUsers.filter(v => v.exists)) {
+            const jid = entry.num + '@s.whatsapp.net';
+            users.push(jid);
+            knownLabels.set(entry.num, '@' + entry.num);
+            if (entry.lid) knownLabels.set(String(entry.lid).split('@')[0].split(':')[0], '@' + entry.num);
+        }
+
+        const hasTarget = !!m.quoted || (m.mentionedJid && m.mentionedJid.length > 0) || (text || '').includes('@');
+        if (hasTarget) {
+            const target = await resolveTargetIdentity(client, context, { participants, allowUsernameOnly: true }).catch(() => null);
+            const addJid = target?.pnJid || target?.lidJid || '';
+            if (addJid && !alreadyMember(target) && !users.includes(addJid)) {
+                users.push(addJid);
+                knownLabels.set(addJid.split('@')[0], target.label);
+                if (target.pn) knownLabels.set(target.pn, target.label);
+                if (target.lid) knownLabels.set(target.lid, target.label);
+            }
+        }
+
+        if (!text && !hasTarget) {
+            await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
+            return sendInteractive(client, m, `╭─❏ 「 ERROR」\n│ Provide a number or @username to be added.\n│ Format: add 254114885159\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+        }
 
         if (!users.length) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
-            return sendInteractive(client, m, `╭─❏ 「 ADD」
-│ None of those numbers exist on WhatsApp\n│ or they're already in the group. 🙄\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+            return sendInteractive(client, m, `╭─❏ 「 ADD」\n│ That user was not found, or they are already in the group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
         const response = await client.query({
@@ -52,6 +73,7 @@ export default async (context) => {
 
         for (const user of participant.filter((item) => item.attrs.error === 401 || item.attrs.error === 403 || item.attrs.error === 408)) {
             const jid = user.attrs.jid;
+            const who = knownLabels.get(String(jid || '').split('@')[0].split(':')[0]) || participantIdentity(jid).label;
             const content = getBinaryNodeChild(user, 'add_request');
             const invite_code = content.attrs.code;
             const invite_code_exp = content.attrs.expiration;
@@ -59,13 +81,13 @@ export default async (context) => {
             let teza;
             if (user.attrs.error === 401) {
                 teza = `╭─❏ 「 ADD 」
-│ @${jid.split('@')[0].split(':')[0]} has blocked the bot.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+│ ${who} has blocked the bot.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
             } else if (user.attrs.error === 403) {
                 teza = `╭─❏ 「 ADD 」
-│ @${jid.split('@')[0].split(':')[0]} has set privacy settings for group adding.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+│ ${who} has set privacy settings for group adding.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
             } else if (user.attrs.error === 408) {
                 teza = `╭─❏ 「 ADD 」
-│ @${jid.split('@')[0].split(':')[0]} recently left the group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+│ ${who} recently left the group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
             }
 
             await sendInteractive(client, m, teza);
