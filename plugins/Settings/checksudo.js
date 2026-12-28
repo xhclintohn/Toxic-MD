@@ -1,5 +1,16 @@
 import { getSudoUsers } from '../../database/config.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+const displayEntry = (entry) => {
+    const raw = String(entry || '').trim();
+    if (!raw) return raw;
+    if (raw.startsWith('@')) return raw;
+    if (raw.startsWith('lid:')) return raw.slice(4) + '@lid';
+    if (raw.endsWith('@lid') || raw.endsWith('@hosted.lid')) return raw.split(':')[0];
+    const digits = raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+    if (digits && /^\+?[\d\s\-()]+$/.test(raw.replace(/@(s\.whatsapp\.net|hosted|c\.us)$/, ''))) return '+' + digits;
+    return '@' + raw.replace(/^@/, '');
+};
+
 
 export default {
     name: 'checksudo',
@@ -24,7 +35,7 @@ export default {
                 isHeading: true
             },
             ...sudoUsers.map((jid, index) => ({
-                items: [(index + 1).toString(), jid]
+                items: [(index + 1).toString(), displayEntry(jid)]
             }))
         ];
 

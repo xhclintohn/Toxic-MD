@@ -1,10 +1,21 @@
 import ownerMiddleware from '../../utils/botUtil/Ownermiddleware.js';
 import { getBannedUsers } from '../../database/config.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+const displayEntry = (entry) => {
+    const raw = String(entry || '').trim();
+    if (!raw) return raw;
+    if (raw.startsWith('@')) return raw;
+    if (raw.startsWith('lid:')) return raw.slice(4) + '@lid';
+    if (raw.endsWith('@lid') || raw.endsWith('@hosted.lid')) return raw.split(':')[0];
+    const digits = raw.split('@')[0].split(':')[0].replace(/\D/g, '');
+    if (digits && /^\+?[\d\s\-()]+$/.test(raw.replace(/@(s\.whatsapp\.net|hosted|c\.us)$/, ''))) return '+' + digits;
+    return '@' + raw.replace(/^@/, '');
+};
+
 
 export default async (context) => {
     await ownerMiddleware(context, async () => {
-        const { m } = context;
+        const { client, m } = context;
 
         const bannedUsers = await getBannedUsers();
 
@@ -22,7 +33,7 @@ export default async (context) => {
             );
         }
 
-        const list = bannedUsers.map((num, index) => `│ ${index + 1}. ${num}`).join('\n');
+        const list = bannedUsers.map((num, index) => `│ ${index + 1}. ${displayEntry(num)}`).join('\n');
         await sendInteractive(client, m, 
             `` +
             `╭─❏ 「 BAN LIST」
