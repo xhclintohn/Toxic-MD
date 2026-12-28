@@ -1,38 +1,29 @@
 import ownerMiddleware from '../../utils/botUtil/Ownermiddleware.js';
 import { getBannedUsers, unbanUser } from '../../database/config.js';
-import { resolvePhoneNumber } from '../../lib/lidResolver.js';
+import { resolveTargetIdentity, identityKeys, identityMatchesList, findListEntries } from '../../lib/targetResolver.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+
+const box = (line) => `╭─❏ 「 UNBAN」
+│ ${line}
+╰───────────────
+> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
 export default async (context) => {
     await ownerMiddleware(context, async () => {
-        const { client, m, args, participants } = context;
+        const { client, m } = context;
         await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
-
-        let numberToUnban;
-
-        if (m.quoted) {
-            numberToUnban = resolvePhoneNumber(m.quoted.sender, participants);
-        } else if (m.mentionedJid && m.mentionedJid.length > 0) {
-            numberToUnban = resolvePhoneNumber(m.mentionedJid[0], participants);
-        } else {
-            numberToUnban = (args[0] || '').replace(/[^0-9]/g, '');
-        }
-
-        if (!numberToUnban) {
+        const target = await resolveTargetIdentity(client, context, { allowUsernameOnly: true }).catch(() => null);
+        if (!target || !identityKeys(target).length) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return await sendInteractive(client, m, `│ Provide a valid number or quote a user.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+            return sendInteractive(client, m, box('Reply to a user, tag them, or type @username / number.'));
         }
-
         const bannedUsers = await getBannedUsers();
-
-        if (!bannedUsers.includes(numberToUnban)) {
+        if (!identityMatchesList(bannedUsers, target)) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
-            return await sendInteractive(client, m, `│ This user wasn't even banned. What are you doing?\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+            return sendInteractive(client, m, box('This user is not banned.'));
         }
-
-        await unbanUser(numberToUnban);
+        for (const key of [...new Set([...findListEntries(bannedUsers, target), ...identityKeys(target)])]) await unbanUser(key);
         await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
-        await sendInteractive(client, m, `╭─❏ 「 UNBAN」
-│ ${numberToUnban} has been unbanned.\n│ They better not mess up again.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+        return sendInteractive(client, m, box(`${target.display} unbanned ✅`));
     });
 };

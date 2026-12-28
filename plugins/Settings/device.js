@@ -1,6 +1,6 @@
 import { getSettings, updateSetting } from '../../database/config.js';
 import ownerMiddleware from '../../utils/botUtil/Ownermiddleware.js';
-import { resolveSenderJid } from '../../lib/lidResolver.js';
+import { resolveTargetIdentity, participantIdentity } from '../../lib/targetResolver.js';
 import { getDevice } from '@whiskeysockets/baileys';
 
 const VALID_VALUES = ['android', 'ios', 'default'];
@@ -28,9 +28,6 @@ export default {
 
             const value = (args[0] || '').toLowerCase().trim();
 
-            // Detection mode: ".device" with no args, replying to someone's message.
-            // Explicit args (e.g. ".device android") always win and fall through to
-            // the settings logic below, even if sent as a reply.
             if (!value && m.quoted) {
                 try {
                     const quotedId = m.quoted.id || '';
@@ -42,28 +39,28 @@ export default {
                     }
 
                     const rawParticipant = m.msg?.contextInfo?.participant || '';
-                    let targetJid = m.quoted.sender || rawParticipant || '';
-                    if (targetJid && targetJid.endsWith('@lid')) {
-                        const resolved = await resolveSenderJid(
-                            targetJid,
-                            m.chat,
-                            client,
-                            { participant: rawParticipant, participantAlt: m.msg?.contextInfo?.participantAlt }
-                        ).catch(() => null);
-                        if (resolved) targetJid = resolved;
+                    let participants = [];
+                    if (m.isGroup || m.chat?.endsWith('@g.us')) {
+                        try {
+                            const meta = await client.groupMetadata(m.chat);
+                            participants = meta?.participants || [];
+                        } catch {}
                     }
-                    const num = targetJid ? targetJid.split('@')[0].split(':')[0].replace(/\D/g, '') : null;
+                    const identity = await resolveTargetIdentity(client, { ...context, text: '' }, { participants }).catch(() => null);
+                    const fallback = participantIdentity(m.quoted.sender || rawParticipant || '');
                     const label = DEVICE_LABELS[detected] || 'Unknown';
-                    const isLidTag = targetJid && targetJid.endsWith('@lid') ? ' (LID unresolved)' : '';
+                    const who = identity?.label || fallback.label;
+                    const mentionJid = identity?.mentionJid || fallback.mentionJid;
+                    const isLidTag = identity && identity.lid && !identity.pn && !identity.username ? ' (LID unresolved)' : '';
 
                     await client.sendMessage(m.chat, { react: { text: detected === 'unknown' ? '⚠️' : '✅', key: m.reactKey } });
                     return await client.sendMessage(m.chat, {
                         text: fmt(
-                            num
-                                ? `@${num}${isLidTag} is using: *${label}*${detected === 'unknown' ? '\n│ Could not be determined from this message.' : ''}`
+                            mentionJid
+                                ? `${who}${isLidTag} is using: *${label}*${detected === 'unknown' ? '\n│ Could not be determined from this message.' : ''}`
                                 : `Device: *${label}*\n│ Sender could not be identified.${detected === 'unknown' ? '\n│ Could not be determined from this message.' : ''}`
                         ),
-                        mentions: num && targetJid && !targetJid.endsWith('@lid') ? [targetJid] : []
+                        mentions: mentionJid ? [mentionJid] : []
                     });
                 } catch (e) {
                     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
