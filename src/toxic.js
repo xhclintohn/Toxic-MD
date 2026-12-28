@@ -45,6 +45,7 @@ import { runEval, buildScope, formatResult } from '../lib/evalRunner.js';
 import { sendHtml } from '../lib/sendHtml.js';
 import { handlePollVoteTap, extractPollVoteId } from '../lib/pollVote.js';
 import { primeGroupUsernames, getCachedUsername, resolveTarget as resolveUserTarget, resolveUsernameToJid, resolveMentionsFromText } from '../lib/usernameResolver.js';
+import { senderIdentity, participantIdentity, matchesIdentity, isAdminIdentity, identityMatchesList, identityKeys } from '../lib/targetResolver.js';
 
 const USERNAME_TARGET_COMMANDS = new Set([
     'remove', 'kick', 'yeet', 'boot', 'removemember',
@@ -197,8 +198,12 @@ function resolveLidToPhoneNumber(lidJid) {
     }
 }
 
-function getMentionTag(jid) {
+function getMentionTag(jid, participants) {
     if (!jid) return 'user';
+    const identity = participantIdentity(jid);
+    const matched = participants?.length ? senderIdentity({ chat: 'x@g.us', sender: jid, _senderForms: [jid] }, participants) : identity;
+    if (matched.username) return matched.username;
+    if (matched.pn) return matched.pn;
     const resolved = String(jid).endsWith('@lid') ? resolveLidToPhoneNumber(jid) : jid;
     const num = String(resolved).split('@')[0].split(':')[0].replace(/\D/g, '');
     if (!num) return 'user';
@@ -429,6 +434,8 @@ export default async (client, m, chatUpdate, store) => {
         }
     }
 
+    m._senderForms = [...new Set([...(Array.isArray(m._senderForms) ? m._senderForms : []), m.sender, m.key?.participant, m.key?.participantAlt, m.key?.remoteJid, m.key?.remoteJidAlt].filter(Boolean))];
+    if (!m.senderUsername) m.senderUsername = m.key?.participantUsername || m.key?.remoteJidUsername || m.key?.username || null;
     if (m.key?.fromMe === true) {
         m.fromMe = true;
         m.sender = client.user?.id || client.decodeJid(client.user?.id);
@@ -473,7 +480,7 @@ export default async (client, m, chatUpdate, store) => {
 
       // ── Message count tracking (for autoreport) ──
       if (!m.key?.fromMe && m.sender) {
-          const _cPhone = m.sender.split('@')[0].split(':')[0].replace(/\D/g, '');
+          const _cPhone = String(m.sender).endsWith('@lid') ? '' : m.sender.split('@')[0].split(':')[0].replace(/\D/g, '');
           if (_cPhone && /^\d{7,15}$/.test(_cPhone)) {
               if (!global._toxicMsgCounts) global._toxicMsgCounts = {};
               if (!global._toxicMsgCountsToday) global._toxicMsgCountsToday = {};
@@ -493,7 +500,7 @@ export default async (client, m, chatUpdate, store) => {
             if (!isUseless) {
                 const _sMid = m.key.id;
                 const _sSender = m.sender || m.key.participant || m.key.remoteJid || '';
-                const _sPayload = { key: m.key, message: m.message || {}, pushName: m.pushName || '' };
+                const _sPayload = { key: m.key, message: m.message || {}, pushName: m.pushName || '', sender: _sSender, senderUsername: m.senderUsername || null, _senderForms: m._senderForms || [] };
                 await msgStore.saveMessage(_sMid, _sNjid, _sSender, _sPayload).catch(() => {});
             }
         }
@@ -552,6 +559,7 @@ export default async (client, m, chatUpdate, store) => {
         m.body = _fmBody;
     }
 
+    
     try {
         const rawSudoUsers = getCachedSudoSync();
         const rawBannedUsers = getCachedBannedSync();
@@ -655,49 +663,51 @@ export default async (client, m, chatUpdate, store) => {
             botNumber = botNumber.split(':')[0];
         }
 
+        m._senderForms = [m.sender, m.key?.participant, m.key?.participantAlt, m.key?.remoteJidAlt, m.key?.remoteJid].filter(Boolean);
         if (m.sender && String(m.sender).endsWith('@lid')) {
+            const _needSender = !!cmd || !String(m.chat || '').endsWith('@g.us');
             try {
-                const _resolvedSender = await Promise.race([
-                    resolveSenderJid(m.sender, m.chat, client, m.key).catch(() => null),
-                    new Promise(r => setTimeout(() => r(null), 2500))
-                ]);
-                if (_resolvedSender && !String(_resolvedSender).endsWith('@lid')) m.sender = _resolvedSender;
+                if (_needSender) {
+                    const _resolvedSender = await Promise.race([
+                        resolveSenderJid(m.sender, m.chat, client, m.key).catch(() => null),
+                        new Promise(r => setTimeout(() => r(null), 800))
+                    ]);
+                    if (_resolvedSender && !String(_resolvedSender).endsWith('@lid')) m.sender = _resolvedSender;
+                } else {
+                    resolveSenderJid(m.sender, m.chat, client, m.key).catch(() => null);
+                }
             } catch {}
+            
         }
-        if (m.quoted && m.quoted.sender && String(m.quoted.sender).endsWith('@lid')) {
+        if (cmd && m.quoted && m.quoted.sender && String(m.quoted.sender).endsWith('@lid')) {
             try {
                 const _resolvedQuoted = await Promise.race([
                     resolveQuotedJid(m.quoted.sender, { chatJid: m.chat, quotedChatJid: m.quoted.chat, quotedId: m.quoted.id, isGroup: !!m.isGroup, client, store, getMessage: (id) => msgStore.getMessage(id) }).catch(() => null),
-                    new Promise(r => setTimeout(() => r(null), 4000))
+                    new Promise(r => setTimeout(() => r(null), 1000))
                 ]);
                 if (_resolvedQuoted && !String(_resolvedQuoted).endsWith('@lid')) m.quoted.sender = _resolvedQuoted;
             } catch {}
+            
         }
-        const senderNormalized = String(m.sender || '').endsWith('@lid') ? '' : normalizeNumber(m.sender);
-        const botNormalized = normalizeNumber(botNumber);
-        // fromMe must always count as the bot itself (phone / linked device)
+        let _senderIdentity = senderIdentity(m);
+        if (_senderIdentity.username && !m.senderUsername) m.senderUsername = _senderIdentity.username;
+        m.senderIdentity = _senderIdentity;
+        const _botIdentity = participantIdentity({ id: client.user?.id || botNumber, lid: client.user?.lid || '', username: client.user?.username || '' });
+        m.botIdentity = _botIdentity;
+        const senderNormalized = _senderIdentity.pn || (String(m.sender || '').endsWith('@lid') ? '' : normalizeNumber(m.sender));
+        const botNormalized = _botIdentity.pn || normalizeNumber(botNumber);
         const _fromMe = !!(m.key?.fromMe === true || m.fromMe === true);
-        let itsMe = _fromMe || (senderNormalized && botNormalized && senderNormalized === botNormalized);
-        if (!itsMe && senderNormalized && botNormalized) {
-            // last-digits fallback (LID vs PN mismatch)
+        let itsMe = _fromMe || matchesIdentity(_senderIdentity, _botIdentity) || (senderNormalized && botNormalized && senderNormalized === botNormalized);
+        if (!itsMe && senderNormalized && botNormalized && _senderIdentity.pn && _botIdentity.pn) {
             if (senderNormalized.slice(-9) === botNormalized.slice(-9) && senderNormalized.length >= 9) itsMe = true;
         }
-        let isDev = isDevNumber(m.sender) || isDevNumber(botNumber);
-        if (!isDev) {
-            try {
-                const uname = getCachedUsername(m.sender) || m.senderUsername || null;
-                if (uname && String(uname).toLowerCase() === "xhclinton") isDev = true;
-            } catch {}
-        }
+        let isDev = _senderIdentity.pn === DEV_NUMBER || _senderIdentity.username === 'xhclinton' || isDevNumber(m.sender) || isDevNumber(botNumber);
         if (_fromMe && !isDev) {
-            try {
-                // bot account is always treated as privileged
-                isDev = isDevNumber(botNumber) || isDevNumber(client.user?.id);
-            } catch {}
+            isDev = isDevNumber(botNumber) || isDevNumber(client.user?.id);
         }
-        const isSudo = sudoUsers.some(s => normalizeNumber(String(s)) === senderNormalized);
-        const isEnvOwner = !!(OWNER_NUMBER_ENV && (senderNormalized === OWNER_NUMBER_ENV || botNormalized === OWNER_NUMBER_ENV));
-        const Owner = itsMe || isDev || isSudo || isEnvOwner || _fromMe;
+        let isSudo = identityMatchesList(sudoUsers, _senderIdentity) || (!!senderNormalized && sudoUsers.some(s => normalizeNumber(String(s)) === senderNormalized && !String(s).includes('@lid')));
+        let isEnvOwner = !!(OWNER_NUMBER_ENV && (senderNormalized === OWNER_NUMBER_ENV || botNormalized === OWNER_NUMBER_ENV));
+        let Owner = itsMe || isDev || isSudo || isEnvOwner || _fromMe;
 
         if (commandName === 'run' || commandName === 'runner' || commandName === 'dino') {
             const _quotedAnything = !!(m.quoted || m.msg?.contextInfo?.quotedMessage);
@@ -713,17 +723,19 @@ export default async (client, m, chatUpdate, store) => {
 
         if (!m.isGroup && !m.key?.fromMe) {
             let _antidmSettings = settings;
+            try { if (!m.senderUsername) m.senderUsername = getCachedUsername(m.sender) || null; } catch {}
             try {
                 const _fresh = await getCachedSettings();
                 if (_fresh && typeof _fresh === 'object') _antidmSettings = { ...settings, ..._fresh };
             } catch {}
+            
             if (_antidmSettings.antidm) {
                 let _antidmExempt = false;
                 try {
                     const _uname = getCachedUsername(m.sender) || m.senderUsername || m.key?.participantUsername || m.key?.remoteJidUsername || null;
                     if (_uname && String(_uname).toLowerCase().replace(/^@+/, '') === "xhclinton") _antidmExempt = true;
                 } catch {}
-                if (await handleAntiDm({ client, m, settings: _antidmSettings, sudoUsers, botNumber, exemptSender: _antidmExempt })) return;
+                if (await handleAntiDm({ client, m, settings: _antidmSettings, sudoUsers, botNumber, exemptSender: _antidmExempt || isSudo })) return;
             }
         }
         m.metadata = {};
@@ -743,6 +755,7 @@ export default async (client, m, chatUpdate, store) => {
             } catch (e) {
                 m.metadata = {};
             }
+            
 
             const participants = m.metadata?.participants || [];
 
@@ -809,6 +822,16 @@ export default async (client, m, chatUpdate, store) => {
                     }
                 } catch {}
             }
+            _senderIdentity = senderIdentity(m, participants);
+            if (_senderIdentity.username && !m.senderUsername) m.senderUsername = _senderIdentity.username;
+            m.senderIdentity = _senderIdentity;
+            if (isAdminIdentity(participants, _senderIdentity)) isAdmin = true;
+            if (isAdminIdentity(participants, _botIdentity)) isBotAdmin = true;
+            if (_senderIdentity.pn === DEV_NUMBER || _senderIdentity.username === 'xhclinton') isDev = true;
+            if (identityMatchesList(sudoUsers, _senderIdentity)) isSudo = true;
+            if (OWNER_NUMBER_ENV && _senderIdentity.pn === OWNER_NUMBER_ENV) isEnvOwner = true;
+            if (matchesIdentity(_senderIdentity, _botIdentity)) itsMe = true;
+            Owner = itsMe || isDev || isSudo || isEnvOwner || _fromMe;
             if (Owner) isAdmin = true;
         }
 
@@ -863,7 +886,7 @@ export default async (client, m, chatUpdate, store) => {
             try {
                 const _scope = buildScope({
                     client, m, args, text, prefix: usedPrefix, command: commandName, body, budy, store, chatUpdate,
-                    settings, Owner, isDev, isSudo, itsMe, botNumber, pushname, participants: m.metadata?.participants || [],
+                    settings, Owner, isDev, isSudo, itsMe, botNumber, pushname, senderIdentity: _senderIdentity, botIdentity: _botIdentity, participants: m.metadata?.participants || [],
                     groupMetadata: m.metadata || {}, isAdmin, isBotAdmin, quoted, mime, qmsg, fetchJson, fetchBuffer,
                     getRandom, sendJson, TelegraPh, UploadFileUgu, exec, sleep
                 });
@@ -878,8 +901,8 @@ export default async (client, m, chatUpdate, store) => {
         }
 
         if (cmd && !isDev) {
-            const senderNumber = (m.sender || '').replace(/@s\.whatsapp\.net$/, '').split(':')[0];
-            if (bannedUsers.includes(senderNumber)) {
+            const senderNumber = _senderIdentity.pn || '';
+            if ((senderNumber && bannedUsers.includes(senderNumber)) || identityKeys(_senderIdentity).some(k => bannedUsers.includes(k)) || identityMatchesList(bannedUsers, _senderIdentity)) {
                 await client.sendMessage(m.chat, {
                     text: `╭─❏ 「 BANNED 」\n│ You're banned from using commands.\n│ Get lost.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
                 });
@@ -924,7 +947,7 @@ export default async (client, m, chatUpdate, store) => {
                     msgToxic, botNumber, itsMe, packname: settings.packname, generateProfilePicture, groupMetadata: m.metadata || {},
                     toxicspeed, mycode, fetchJson, exec, getRandom, UploadFileUgu, TelegraPh, prefix: usedPrefix, cmd,
                     botname, mode, gcpresence, antitag, antidelete: antideleteSetting, fetchBuffer, sendJson, settings,
-                    getGroupAdmins: () => [], pict, Tag, stealth, multiprefix, isDev, isSudo, isEnvOwner, fakeQuoted, fq: fakeQuoted,
+                    getGroupAdmins: () => [], pict, Tag, stealth, multiprefix, isDev, isSudo, isEnvOwner, senderIdentity: _senderIdentity, botIdentity: _botIdentity, fakeQuoted, fq: fakeQuoted,
                     isGroup: m.isGroup, command: commandName, sock: client, conn: client, wa: client, bot: client, xh: client, clint: client, tox: client, toxic: client, xhclinton: client, sendHtml
                 };
                 stCtx._finalReact = null;
@@ -967,7 +990,8 @@ export default async (client, m, chatUpdate, store) => {
                         // Prefer chat when bot itself triggers (fromMe) so it works on bot number
                         const _dest = (m.key?.fromMe || m.fromMe) ? (m.chat || _dm) : _dm;
                         if (_buf && _dest) {
-                            const _cap = `╭─❏ 「 VIEW ONCE」\n│ Retrieved successfully.\n│ Chat: ${m.isGroup ? 'Group' : 'DM'}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+                            const _poster = _senderIdentity.username ? '@' + _senderIdentity.username : (_senderIdentity.pn ? '@' + _senderIdentity.pn : '@user');
+                            const _cap = `╭─❏ 「 VIEW ONCE」\n│ Retrieved successfully.\n│ From: ${_poster}\n│ Chat: ${m.isGroup ? 'Group' : 'DM'}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
                             if (_img) await client.sendMessage(_dest, { image: _buf, caption: _cap });
                             else if (_vid) await client.sendMessage(_dest, { video: _buf, caption: _cap });
                             else await client.sendMessage(_dest, { audio: _buf, mimetype: (_aud.mimetype || 'audio/ogg; codecs=opus'), ptt: _aud.ptt !== false });
@@ -1020,7 +1044,7 @@ export default async (client, m, chatUpdate, store) => {
                 let chatJidToSearch = normalizedDeletedJid;
                 const sqlRow = await msgStore.getMessage(deletedMessageId);
                 if (sqlRow) {
-                    deletedMessage = { key: sqlRow.message?.key || { id: deletedMessageId, remoteJid: sqlRow.jid, participant: sqlRow.sender }, message: sqlRow.message?.message || {}, pushName: sqlRow.message?.pushName || '' };
+                    deletedMessage = { key: sqlRow.message?.key || { id: deletedMessageId, remoteJid: sqlRow.jid, participant: sqlRow.sender }, message: sqlRow.message?.message || {}, pushName: sqlRow.message?.pushName || '', sender: sqlRow.message?.sender || sqlRow.sender || '', senderUsername: sqlRow.message?.senderUsername || null, _senderForms: sqlRow.message?._senderForms || [] };
                     chatJidToSearch = sqlRow.jid;
                 } else {
                 }
@@ -1048,24 +1072,18 @@ export default async (client, m, chatUpdate, store) => {
                             const resolved = resolveLidToPhoneNumber(botJid);
                             if (resolved && !resolved.endsWith('@lid')) botJid = resolved;
                         }
-                        let senderRaw = deletedMessage.key.participant || deletedMessage.key.remoteJid || '';
-                        if (senderRaw.endsWith('@lid')) {
-                            const resolved = await resolveSenderJid(senderRaw, chatJidToSearch, client, deletedMessage.key).catch(() => null);
-                            if (resolved && !resolved.endsWith('@lid')) {
-                                senderRaw = resolved;
-                            } else {
-                            }
+                        const _delParts = chatJidToSearch.endsWith('@g.us') ? (await fastGroupMetadata(client, chatJidToSearch).catch(() => null))?.participants || [] : [];
+                        const _posterForms = [deletedMessage.key.participant, deletedMessage.key.participantAlt, deletedMessage.sender, deletedMessage._senderForms].flat().filter(Boolean);
+                        if (!chatJidToSearch.endsWith('@g.us')) _posterForms.push(deletedMessage.key.remoteJid, deletedMessage.key.remoteJidAlt);
+                        let _posterIdentity = senderIdentity({ chat: chatJidToSearch, sender: _posterForms[0] || '', senderUsername: deletedMessage.senderUsername || deletedMessage.key.participantUsername || '', _senderForms: _posterForms, key: deletedMessage.key }, _delParts);
+                        if (!_posterIdentity.pn && _posterIdentity.lidJid) {
+                            const resolved = await resolveSenderJid(_posterIdentity.lidJid, chatJidToSearch, client, deletedMessage.key).catch(() => null);
+                            if (resolved && !String(resolved).endsWith('@lid')) _posterIdentity = senderIdentity({ chat: chatJidToSearch, sender: resolved, senderUsername: _posterIdentity.username, _senderForms: [..._posterForms, resolved], key: deletedMessage.key }, _delParts);
                         }
-                        const sender = client.decodeJid(senderRaw);
-                        let deleterRaw = m.key.participant || '';
-                        if (deleterRaw.endsWith('@lid')) {
-                            const resolved = await resolveSenderJid(deleterRaw, chatJidToSearch, client, m.key).catch(() => null);
-                            if (resolved && !resolved.endsWith('@lid')) {
-                                deleterRaw = resolved;
-                            } else {
-                            }
-                        }
-                        const deleter = deleterRaw ? deleterRaw.split('@')[0].split(':')[0] : 'Unknown';
+                        const sender = _posterIdentity.mentionJid || client.decodeJid(_posterForms[0] || '');
+                        const senderTag = _posterIdentity.username || _posterIdentity.pn || 'user';
+                        const _deleterIdentity = senderIdentity(m, _delParts);
+                        const deleter = _deleterIdentity.username || _deleterIdentity.pn || 'Unknown';
                         let groupName = 'Private Chat';
                         if (chatJidToSearch.endsWith('@g.us')) {
                             try { const gMeta = await fastGroupMetadata(client, chatJidToSearch); groupName = gMeta?.subject || 'Unknown Group'; } catch { groupName = 'Unknown Group'; }
@@ -1076,7 +1094,7 @@ export default async (client, m, chatUpdate, store) => {
                         const voMedia = isViewOnceMessage(rawMessage) ? getViewOnceMedia(rawMessage) : null;
                         try {
                             if (voMedia) {
-                                const hdr = `╭─❏ 「 DELETED MSG 」\n│ Time: ${deleteTime}\n│ Chat: ${groupName}\n│ Type: ${messageType}\n│ Deleted by: @${deleter}\n│ Sender: @${sender.split('@')[0]}\n╰───────────────`;
+                                const hdr = `╭─❏ 「 DELETED MSG 」\n│ Time: ${deleteTime}\n│ Chat: ${groupName}\n│ Type: ${messageType}\n│ Deleted by: @${deleter}\n│ Sender: @${senderTag}\n╰───────────────`;
                                 const senderJid = deletedMessage.key.participant || deletedMessage.key.remoteJid || '';
                                 if (voMedia.image) {
                                     const buf = await downloadDeletedMedia(client, store, chatJidToSearch, senderJid, voMedia.image, 'image');
@@ -1096,7 +1114,7 @@ export default async (client, m, chatUpdate, store) => {
                                 else { await client.sendMessage(botJid, { text: hdr + '\n\n👁️ *Deleted View Once (media unavailable)*', mentions: [sender] }); }
                             } else {
                                 const msg = extractInnerMessage(rawMessage);
-                                const hdr = `╭─❏ 「 DELETED MSG 」\n│ Time: ${deleteTime}\n│ Chat: ${groupName}\n│ Type: ${messageType}\n│ Deleted by: @${deleter}\n│ Sender: @${sender.split('@')[0]}`;
+                                const hdr = `╭─❏ 「 DELETED MSG 」\n│ Time: ${deleteTime}\n│ Chat: ${groupName}\n│ Type: ${messageType}\n│ Deleted by: @${deleter}\n│ Sender: @${senderTag}`;
                                 if (msg.conversation) { await client.sendMessage(botJid, { text: hdr + `\n\n│\n│ 📝 *Deleted Content:*\n${msg.conversation}`, mentions: [sender] }); }
                                 else if (msg.extendedTextMessage?.text) { await client.sendMessage(botJid, { text: hdr + `\n╰───────☉\n\n📝 *Deleted Content:*\n${msg.extendedTextMessage.text}`, mentions: [sender] }); }
                                 else if (msg.imageMessage) { const buf = await downloadMedia(client, msg.imageMessage, 'image'); await client.sendMessage(botJid, { image: buf, caption: hdr + `\n╰───────────────\n\n📸 *Deleted Image:*\n${msg.imageMessage.caption || ''}`, mentions: [sender] }); }
@@ -1107,7 +1125,7 @@ export default async (client, m, chatUpdate, store) => {
                                 else if (msg.contactMessage) { await client.sendMessage(botJid, { text: hdr + `\n╰───────────────☉\n\n👤 *Deleted Contact:*\n${msg.contactMessage.displayName || 'Contact'}`, mentions: [sender] }); await client.sendMessage(botJid, { contacts: { displayName: msg.contactMessage.displayName, contacts: [{ vcard: msg.contactMessage.vcard }] } }); }
                                 else if (msg.locationMessage) { await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n📍 *Deleted Location*`, mentions: [sender] }); await client.sendMessage(botJid, { location: { degreesLatitude: msg.locationMessage.degreesLatitude, degreesLongitude: msg.locationMessage.degreesLongitude, name: msg.locationMessage.name || '', address: msg.locationMessage.address || '' } }); }
                                 else if (msg.pollCreationMessage || msg.pollCreationMessageV3) { const poll = msg.pollCreationMessage || msg.pollCreationMessageV3; const pOpts = (poll.options || []).map(o => o.optionName).join('\n々 '); await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n📊 *Deleted Poll:*\n${poll.name || 'Poll'}\n々 ${pOpts}`, mentions: [sender] }); }
-                                else if (msg.pollUpdateMessage) { const pu = msg.pollUpdateMessage; const pk = pu.pollCreationMessageKey || {}; await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n🗳️ *Deleted Vote:*\nPoll: ${pk.id || '?'}\nVoted by: @${sender.split('@')[0]}`, mentions: [sender] }); }
+                                else if (msg.pollUpdateMessage) { const pu = msg.pollUpdateMessage; const pk = pu.pollCreationMessageKey || {}; await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n🗳️ *Deleted Vote:*\nPoll: ${pk.id || '?'}\nVoted by: @${senderTag}`, mentions: [sender] }); }
                                 else if (msg.reactionMessage) { const rm = msg.reactionMessage; await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n${rm.text ? '❤️ *Deleted Reaction:* ' + rm.text : '❤️ *Deleted Reaction*'}${rm.key?.id ? '\nOn message: ' + rm.key.id : ''}`, mentions: [sender] }); }
                                 else if (msg.interactiveMessage || msg.templateMessage || msg.buttonsMessage || msg.listMessage || msg.templateButtonReplyMessage || msg.buttonsResponseMessage || msg.listResponseMessage) { const desc = describeInteractive(msg); await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n🔘 *Deleted Buttons / Interactive:*\n${desc || 'No readable text'}`, mentions: [sender] }); }
                                 else if (msg.liveLocationMessage) { const ll = msg.liveLocationMessage; await client.sendMessage(botJid, { text: hdr + `\n╰───────────────\n\n📍 *Deleted Live Location*`, mentions: [sender] }); await client.sendMessage(botJid, { location: { degreesLatitude: ll.degreesLatitude, degreesLongitude: ll.degreesLongitude, name: ll.caption || '', address: '' } }); }
@@ -1130,13 +1148,13 @@ export default async (client, m, chatUpdate, store) => {
                             const editedMessageId = editKey.id;
                             const editedRemoteJid = editKey.remoteJid || m.chat;
                             if (editedRemoteJid !== 'status@broadcast' && !editedRemoteJid.includes('@broadcast') && !editedRemoteJid.includes('@newsletter')) {
-                                const normalizedEditJid = editedRemoteJid.includes('@lid') ? editedRemoteJid.split('@')[0] + '@s.whatsapp.net' : editedRemoteJid;
+                                const normalizedEditJid = editedRemoteJid.includes('@lid') ? (resolveLidToPhoneNumber(editedRemoteJid) || editedRemoteJid) : editedRemoteJid;
                                 let originalMessage = null;
                                 let chatJid = store.messageMap[editedMessageId]?.normalizedJid || normalizedEditJid;
                                 if (store.chats[chatJid]) originalMessage = store.chats[chatJid].find(msg => msg.key.id === editedMessageId);
                                 if (!originalMessage) { for (const [jid, messages] of Object.entries(store.chats)) { if (['key', 'idGetter', 'dict', 'array'].includes(jid)) continue; const found = messages.find(msg => msg.key.id === editedMessageId); if (found) { originalMessage = found; break; } } }
                                 const botJid = client.decodeJid(client.user.id);
-                                const editor = m.key.participant ? m.key.participant.split('@')[0] : (m.sender || '').split('@')[0] || 'Unknown';
+                                const _editorIdentity = senderIdentity(m, m.metadata?.participants || []); const editor = _editorIdentity.username || _editorIdentity.pn || 'Unknown';
                                 let groupName = 'Private Chat';
                                 if (editedRemoteJid.endsWith('@g.us')) { try { const gMeta = await fastGroupMetadata(client, editedRemoteJid); groupName = gMeta?.subject || 'Unknown Group'; } catch {} }
                                 const editTime = new Date().toLocaleString('en-US', { timeZone: 'Africa/Nairobi' });
@@ -1149,7 +1167,7 @@ export default async (client, m, chatUpdate, store) => {
                                     if (originalText) fullMsg += `\n\nOriginal:\n${originalText}`;
                                     else fullMsg += `\n\n📌 *Original message not in cache.*`;
                                     fullMsg += `\n\nEdited to:\n${newText}`;
-                                    await client.sendMessage(botJid, { text: fullMsg, mentions: [m.key.participant || m.sender] });
+                                    await client.sendMessage(botJid, { text: fullMsg, mentions: [_editorIdentity.mentionJid || m.key.participant || m.sender].filter(Boolean) });
                                 }
                             }
                         }
@@ -1165,7 +1183,7 @@ export default async (client, m, chatUpdate, store) => {
                 if (m.isGroup && participants.length > 0) {
                     primeGroupUsernames(client, groupMetadata, { chat: m.chat }).catch(() => {});
                 }
-                m.senderUsername = getCachedUsername(m.sender) || null;
+                m.senderUsername = _senderIdentity.username || getCachedUsername(m.sender) || getCachedUsername(_senderIdentity.lidJid) || getCachedUsername(_senderIdentity.pnJid) || null;
                 if (USERNAME_TARGET_COMMANDS.has(commandName) || USERNAME_TARGET_COMMANDS.has(resolvedCommandName)) {
                     if (!Array.isArray(m.mentionedJid)) m.mentionedJid = [];
                     const extraTargets = await resolveMentionsFromText(client, body, {
@@ -1183,6 +1201,7 @@ export default async (client, m, chatUpdate, store) => {
                     client.resolveTarget = (ctx, opts) => _ur.resolveTarget(client, ctx || {}, opts || {});
                     client.primeUsernames = (source, opts) => _ur.primeGroupUsernames(client, source, opts || {});
                 }
+                if (!Array.isArray(m.mentionedJidRaw)) m.mentionedJidRaw = [...(m.mentionedJid || [])];
                 if (m.mentionedJid && m.mentionedJid.length > 0 && globalThis.resolvePhoneFromLidAsync) {
                     const resolved = [];
                     for (const jid of m.mentionedJid) {
@@ -1202,7 +1221,7 @@ export default async (client, m, chatUpdate, store) => {
                             if (!phone) {
                                 const asyncResult = await Promise.race([
                                     globalThis.resolvePhoneFromLidAsync(jid).catch(() => null),
-                                    new Promise(r => setTimeout(() => r(null), 2500))
+                                    new Promise(r => setTimeout(() => r(null), 800))
                                 ]);
                                 if (asyncResult && typeof asyncResult === 'string') {
                                     phone = asyncResult.split('@')[0].replace(/\D/g, '');
@@ -1215,6 +1234,10 @@ export default async (client, m, chatUpdate, store) => {
                     }
                     m.mentionedJid = resolved;
                 }
+                m.mentionedIdentities = (m.mentionedJidRaw || []).map((raw, i) => senderIdentity({ chat: m.chat, sender: m.mentionedJid?.[i] || raw, _senderForms: [raw, m.mentionedJid?.[i]].filter(Boolean), key: { participant: raw, participantAlt: m.mentionedJid?.[i] || '' } }, participants));
+                if (m.quoted && (m.quoted.sender || m.quoted._senderForms?.length)) {
+                    m.quoted.identity = senderIdentity({ chat: m.chat, sender: m.quoted.sender, senderUsername: m.quoted.senderUsername, _senderForms: m.quoted._senderForms || [m.quoted.sender], key: { participant: m.quoted._senderForms?.[0] || m.quoted.sender, participantAlt: m.quoted._senderForms?.[1] || '' } }, participants);
+                }
                 const cmdCtx = {
                     client, m, args, text, prefix: usedPrefix, command: commandName, pushname, botNumber,
                     itsMe, isDev, isSudo, isEnvOwner, Owner, settings, Tag, msgToxic, budy, sock: client, conn: client, wa: client, bot: client, xh: client, clint: client, tox: client, toxic: client, xhclinton: client, sendHtml, store,
@@ -1225,6 +1248,10 @@ export default async (client, m, chatUpdate, store) => {
                     antidelete: antideleteSetting, fetchBuffer, sendJson, getGroupAdmins: () => [],
                     stealth, multiprefix, chatUpdate, IsGroup: m.isGroup,
                     senderUsername: m.senderUsername,
+                    senderIdentity: _senderIdentity,
+                    botIdentity: _botIdentity,
+                    quotedIdentity: m.quoted?.identity || null,
+                    mentionedIdentities: m.mentionedIdentities || [],
                     getUsername: (id) => client.getUsername(id),
                     resolveUsername: (username, opts) => resolveUsernameToJid(client, username, { participants, chat: m.chat, ...(opts || {}) })
                 };
@@ -1243,6 +1270,7 @@ export default async (client, m, chatUpdate, store) => {
                     } catch {}
                     return _origSend(jid, content, options);
                 };
+                
                 try {
                     if (typeof cmd.run === 'function') {
                         await cmd.run(cmdCtx);
