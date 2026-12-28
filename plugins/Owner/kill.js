@@ -1,5 +1,7 @@
 import middleware from '../../utils/botUtil/middleware.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { participantIdentity, senderIdentity } from '../../lib/targetResolver.js';
+import { getSkipNums, isSkippedIdentity } from '../../lib/groupKick.js';
 
 export default async (context) => {
     await middleware(context, async () => {
@@ -17,20 +19,19 @@ export default async (context) => {
 │ \n│ I need admin privileges.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
         }
 
-        const normalizeJid = (jid) => {
-            if (!jid) return '';
-            return jid.split('@')[0].split(':')[0].replace(/\D/g, '') + '@s.whatsapp.net';
-        };
-
         const groupMetadata = await client.groupMetadata(m.chat);
         const participants = groupMetadata.participants;
-        const botJid = normalizeJid(client.user.id);
-        const senderJid = normalizeJid(m.sender);
-
-        const usersToKick = participants.filter(p => {
-            const pJid = normalizeJid(p.jid || p.id);
-            return pJid !== botJid && pJid !== senderJid;
-        });
+        const skip = await getSkipNums(client, senderIdentity(m, participants));
+        const seen = new Set();
+        const usersToKick = [];
+        for (const participant of participants) {
+            const identity = participantIdentity(participant);
+            const jid = identity.participantJid || identity.jid;
+            if (!jid || seen.has(jid)) continue;
+            if (isSkippedIdentity(skip, identity)) continue;
+            seen.add(jid);
+            usersToKick.push(jid);
+        }
 
         await client.sendMessage(m.chat, { react: { text: '⚠️', key: m.reactKey } });
         await sendInteractive(client, m, `╭─❏ 「 TERMINATION」
@@ -41,9 +42,8 @@ export default async (context) => {
         try { await client.groupRevokeInvite(m.chat); } catch (e) {}
         try { await client.groupSettingUpdate(m.chat, 'announcement'); } catch (e) {}
 
-        for (const p of usersToKick) {
+        for (const jid of usersToKick) {
             try {
-                const jid = normalizeJid(p.jid || p.id);
                 await client.groupParticipantsUpdate(m.chat, [jid], 'remove');
                 await new Promise(res => setTimeout(res, 500));
             } catch (e) {}

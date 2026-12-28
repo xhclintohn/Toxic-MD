@@ -1,5 +1,6 @@
 import { downloadContentFromMessage, getContentType } from '@whiskeysockets/baileys';
 import { listGroupStatuses, listChannelPosts, pickMediaFields } from '../../lib/groupStatusStore.js';
+import { senderIdentity, participantIdentity } from '../../lib/targetResolver.js';
 
 const fmt = (msg) => `╭─❏ 「 SAVE 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
@@ -124,7 +125,7 @@ function _listBody(entries, label) {
     const items = [...entries].reverse().slice(0, 10);
     const lines = [`${label} (${entries.length} on record):`, '│ '];
     items.forEach((e, i) => {
-        const who = e.sender || (e.participant || '').split('@')[0].split(':')[0] || 'Unknown';
+        const who = e.sender && !String(e.sender).includes('@') ? e.sender : (participantIdentity(e.participant || e.sender || '').label || 'Unknown');
         const preview = (e.text || '').replace(/\s+/g, ' ').slice(0, 40);
         lines.push(`│ ${i + 1}. ${e.type || 'status'} — ${who} — ${_time(e.ts)}`);
         if (preview) lines.push(`│    ${preview}`);
@@ -141,8 +142,8 @@ export default {
         const { client, m, args, prefix } = context;
         await client.sendMessage(m.chat, { react: { text: '⌛', key: m.reactKey } });
 
-        const senderNum = m.sender.split('@')[0].split(':')[0];
-        const targetJid = senderNum + '@s.whatsapp.net';
+        const identity = senderIdentity(m, context.participants || context.groupMetadata?.participants || []);
+        const targetJid = identity.pnJid || identity.lidJid || m.sender;
         const help = fmt(
             'Reply to a message you want to save, or use it like this:\n' +
             `│ ${prefix}save — saves the latest group status here\n` +
