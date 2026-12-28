@@ -115,6 +115,7 @@ import { botname } from './config/settings.js';
 import { DateTime } from 'luxon';
 import { commands, totalCommands, commandsReady } from './handlers/commandHandler.js';
 import groupEvents from './handlers/eventHandler.js';
+import { participantIdentity, identityMatchesList } from './lib/targetResolver.js';
 import connectionHandler from './handlers/connectionHandler.js';
 import toxic from './src/toxic.js';
 import antibot from './features/antibot.js';
@@ -254,6 +255,10 @@ globalThis.resolvePhoneFromLidAsync = resolvePhoneFromLidAsync;
 
 function getDisplayNumber(senderJid) {
     if (!senderJid) return 'unknown';
+    try {
+        const uname = typeof globalThis.getCachedUsername === 'function' ? globalThis.getCachedUsername(senderJid) : null;
+        if (uname) return '@' + uname;
+    } catch {}
     const raw = String(senderJid).split('@')[0].split(':')[0].replace(/\D/g, '');
     if (String(senderJid).includes('@lid')) {
         let phone = lidPhoneCache.get(raw) || resolvePhoneFromLid(senderJid);
@@ -296,9 +301,9 @@ async function autoScanGroupsForSudo(sock, sudoUsers, cachedGroups) {
                 const pLid = (pJid && pJid.endsWith('@lid') ? pJid : (p.lid || '')).split('@')[0].split(':')[0];
                 const phone = (p.phoneNumber || p.phone_number || p.pn || '').split('@')[0].split(':')[0].replace(/[^0-9]/g, '') || (!pJid.endsWith('@lid') ? pJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '') : '');
                 if (!pLid || !phone) continue;
-                const isSudo = sudoUsers.some(s => {
+                const isSudo = identityMatchesList(sudoUsers, participantIdentity(p)) || sudoUsers.some(s => {
                     const sNum = String(s).replace(/[^0-9]/g, '');
-                    return sNum === phone || phone.endsWith(sNum) || sNum.endsWith(phone);
+                    return !!sNum && !String(s).includes('@lid') && (sNum === phone || phone.endsWith(sNum) || sNum.endsWith(phone));
                 });
                 if (isSudo) cacheLidPhone(pLid, phone);
             }
@@ -450,8 +455,20 @@ async function handleAutoViewStatus(sock, m) {
   }
 }
 
+function statusJidListFor(posterJid, botJid, botLid) {
+  const poster = String(posterJid || '').replace(/:\d+@/, '@');
+  if (!poster) return [];
+  const isLidForm = poster.endsWith('@lid') || poster.endsWith('@hosted.lid');
+  const bot = isLidForm
+    ? String(botLid || '').replace(/:\d+@/, '@')
+    : String(botJid || '').replace(/:\d+@/, '@');
+  const botOk = bot && (isLidForm ? (bot.endsWith('@lid') || bot.endsWith('@hosted.lid')) : (bot.endsWith('@s.whatsapp.net') || bot.endsWith('@hosted')));
+  return [...new Set([poster, botOk ? bot : ''].filter(Boolean))];
+}
+
 function resolveStatusPosterJid(key = {}) {
-  const rawParticipant = key.remoteJidAlt || key.participant || '';
+  const forms = [key.participant, key.participantAlt, key.remoteJidAlt].filter(Boolean);
+  const rawParticipant = forms.find(f => String(f).endsWith('@s.whatsapp.net') || String(f).endsWith('@hosted')) || forms[0] || '';
   if (!rawParticipant) return '';
   const decoded = rawParticipant.split('@');
   const user = (decoded[0] || '').split(':')[0];
@@ -773,7 +790,7 @@ async function startToxic() {
             const _reactKey = { remoteJid: 'status@broadcast', id: _id, participant: _jid };
             client.sendMessage('status@broadcast',
               { react: { text: _emoji, key: _reactKey } },
-              { statusJidList: [_jid, _botJid].filter(Boolean) }
+              { statusJidList: statusJidListFor(_jid, _botJid, client.user?.lid) }
             ).catch(() => {});
           } catch (e) {}
         };
@@ -930,8 +947,10 @@ async function startToxic() {
         const fakeQuoted = { key: { participant: '0@s.whatsapp.net', remoteJid: '0@s.whatsapp.net', id: callId }, message: { conversation: "Verified" }, contextInfo: { mentionedJid: [callerJid], forwardingScore: 999, isForwarded: true } };
         await client.rejectCall(callId, callerJid);
         await client.sendMessage(callerJid, { text: "> Calling without permission is highly prohibited ⚠️!" }, { quoted: fakeQuoted });
-        const bannedUsers = await getBannedUsers();
-        if (!bannedUsers.includes(callerNumber)) await banUser(callerNumber);
+        if (!callerJid.endsWith('@lid') && callerNumber) {
+          const bannedUsers = await getBannedUsers();
+          if (!bannedUsers.includes(callerNumber)) await banUser(callerNumber);
+        }
       } catch (callError) {}
     });
 
@@ -964,7 +983,7 @@ async function startToxic() {
             if (_gjid.endsWith('@g.us') && !mek.key.fromMe) {
                 const _pjid = mek.key.participantAlt || mek.key.participant || '';
                 if (_pjid) {
-                    antibot(client, { chat: _gjid, id: mek.key.id || '', key: mek.key, sender: _pjid, body: '', text: '' }).catch(() => {});
+                    antibot(client, { chat: _gjid, id: mek.key.id || '', key: mek.key, sender: _pjid, _senderForms: [mek.key.participant, mek.key.participantAlt].filter(Boolean), senderUsername: mek.key.participantUsername || null, body: '', text: '' }).catch(() => {});
                 }
             }
             continue;
@@ -1011,7 +1030,7 @@ async function startToxic() {
                   const _reactKey = { ...mek.key, participant: _jid };
                   client.sendMessage('status@broadcast',
                     { react: { text: _emoji, key: _reactKey } },
-                    { statusJidList: [_jid, _botJid].filter(Boolean) }
+                    { statusJidList: statusJidListFor(_jid, _botJid, client.user?.lid) }
                   ).catch(() => {});
                 } catch (e) {}
               };
@@ -1056,6 +1075,12 @@ async function startToxic() {
             remoteJid = resolveLidToJid(mek.key.remoteJid);
           }
 
+          if (mek.key.fromMe) {
+            const _ownMsg = mek.message?.ephemeralMessage?.message || mek.message?.deviceSentMessage?.message || mek.message || {};
+            const _ownType = Object.keys(_ownMsg).find(k => k !== 'messageContextInfo' && k !== 'senderKeyDistributionMessage') || 'none';
+            const _ownText = String(_ownMsg.conversation || _ownMsg.extendedTextMessage?.text || _ownMsg.imageMessage?.caption || _ownMsg.videoMessage?.caption || '');
+            if (_ownText.startsWith('╭─❏') || _ownText.includes('©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲')) continue;
+          }
           if (type !== 'notify' && !mek.key.fromMe && remoteJid !== 'status@broadcast' && !remoteJid?.endsWith('@newsletter')) continue;
           if (!global._toxicSeenIds) global._toxicSeenIds = new Map();
           const _msgId = mek?.key?.id;
@@ -1112,7 +1137,7 @@ async function startToxic() {
                   if (posterJid) {
                     let reactEmoji = autolikeemoji;
                     if (!reactEmoji || reactEmoji === 'random') { const _e = ['❤️','🩶','🔥','🤍','♦️','🎉','💚','💯','✨','☢️','😍','🎊']; reactEmoji = _e[Math.floor(Math.random() * _e.length)]; }
-                    await client.sendMessage(remoteJid, { react: { text: reactEmoji, key: { ...mek.key, participant: posterJid } } }, { statusJidList: [posterJid, nickk] }).catch(() => {});
+                    await client.sendMessage(remoteJid, { react: { text: reactEmoji, key: { ...mek.key, participant: posterJid } } }, { statusJidList: statusJidListFor(posterJid, nickk, client.user?.lid) }).catch(() => {});
                   }
                 }
               } catch (e) {}
@@ -1169,7 +1194,7 @@ async function startToxic() {
                   const command = selectedCmd.startsWith(effectivePrefix) ? selectedCmd.slice(effectivePrefix.length).toLowerCase() : selectedCmd.toLowerCase();
                   const effectiveSender = mek.key.fromMe ? (client.user?.id || sender) : sender;
                   const cleanSender = effectiveSender && effectiveSender.includes(':') && !effectiveSender.endsWith('@lid') ? effectiveSender.split(':')[0] + '@' + effectiveSender.split('@')[1] : effectiveSender;
-                  const nfM = { ...mek, body: selectedCmd, text: selectedCmd, command, prefix: effectivePrefix, sender: cleanSender, from: remoteJid, chat: remoteJid, isGroup: remoteJid.endsWith('@g.us') };
+                  const nfM = { ...mek, body: selectedCmd, text: selectedCmd, command, prefix: effectivePrefix, sender: cleanSender, _senderForms: [mek.key.participant, mek.key.participantAlt, mek.key.remoteJid, mek.key.remoteJidAlt, cleanSender].filter(Boolean), senderUsername: mek.key.participantUsername || mek.key.remoteJidUsername || null, from: remoteJid, chat: remoteJid, isGroup: remoteJid.endsWith('@g.us') };
                   toxic(client, nfM, { type: "notify" }, store).catch(e => console.log('❌ [TOXIC INTERACTIVE]:', e.message));
                   continue;
                 }
@@ -1184,7 +1209,7 @@ async function startToxic() {
               const command = selectedCmd.startsWith(effectivePrefix) ? selectedCmd.slice(effectivePrefix.length).toLowerCase() : selectedCmd.toLowerCase();
               const effectiveSenderL = mek.key.fromMe ? (client.user?.id || sender) : sender;
               const cleanSender = effectiveSenderL && effectiveSenderL.includes(':') && !effectiveSenderL.endsWith('@lid') ? effectiveSenderL.split(':')[0] + '@' + effectiveSenderL.split('@')[1] : effectiveSenderL;
-              const listM = { ...mek, body: selectedCmd, text: selectedCmd, command, prefix: effectivePrefix, sender: cleanSender, from: remoteJid, chat: remoteJid, isGroup: remoteJid.endsWith('@g.us') };
+              const listM = { ...mek, body: selectedCmd, text: selectedCmd, command, prefix: effectivePrefix, sender: cleanSender, _senderForms: [mek.key.participant, mek.key.participantAlt, mek.key.remoteJid, mek.key.remoteJidAlt, cleanSender].filter(Boolean), senderUsername: mek.key.participantUsername || mek.key.remoteJidUsername || null, from: remoteJid, chat: remoteJid, isGroup: remoteJid.endsWith('@g.us') };
               toxic(client, listM, { type: "notify" }, store).catch(e => console.log('❌ [TOXIC LIST]:', e.message));
               setImmediate(() => {
                   if (settings?.autoread === true || settings?.autoread === 'true' || settings?.autoread === 1) { client.readMessages([mek.key]).catch(() => {}); }
@@ -1204,11 +1229,13 @@ async function startToxic() {
             sender = sender.split(':')[0] + '@' + sender.split('@')[1];
           }
           m.sender = sender;
+          m._senderForms = [...new Set([...(Array.isArray(m._senderForms) ? m._senderForms : []), mek.key.participant, mek.key.participantAlt, mek.key.remoteJid, mek.key.remoteJidAlt, sender].filter(Boolean))];
+          if (!m.senderUsername) m.senderUsername = mek.key.participantUsername || mek.key.remoteJidUsername || null;
           m.chat = remoteJid;
           if (remoteJid && remoteJid.endsWith('@g.us') && !mek.key.fromMe) {
             const _altJid = mek.key.participantAlt || mek.key.remoteJidAlt || '';
             const _resolvedSender = (_altJid && !_altJid.endsWith('@lid')) ? _altJid : sender;
-            const _sPhone = _resolvedSender.split('@')[0].split(':')[0].replace(/\D/g, '');
+            const _sPhone = _resolvedSender.endsWith('@lid') ? '' : _resolvedSender.split('@')[0].split(':')[0].replace(/\D/g, '');
             if (_sPhone && !_sPhone.includes('@')) {
               if (!global._toxicMsgCounts) global._toxicMsgCounts = {};
               if (!global._toxicMsgCountsToday) global._toxicMsgCountsToday = {};
@@ -1405,9 +1432,25 @@ async function startToxic() {
           try {
             const groups = await client.groupFetchAllParticipating();
             if (!global._toxicGroupMetaCache) global._toxicGroupMetaCache = new Map();
-            for (const [jid, meta] of Object.entries(groups || {})) {
-              global._toxicGroupMetaCache.set(jid, { data: meta, time: Date.now() });
+            try {
+              const { seedParticipants } = await import('./handlers/smsg.js');
+              for (const [jid, meta] of Object.entries(groups || {})) {
+                global._toxicGroupMetaCache.set(jid, { data: meta, time: Date.now() });
+                try { seedParticipants(client, meta?.participants || []); } catch {}
+              }
+            } catch {
+              for (const [jid, meta] of Object.entries(groups || {})) {
+                global._toxicGroupMetaCache.set(jid, { data: meta, time: Date.now() });
+              }
             }
+            try {
+              const _ownLid = String(client.user?.lid || '').replace(/:\d+@/, '@');
+              const _ownPn = String(client.user?.id || '').replace(/:\d+@/, '@');
+              const _ownTargets = [...new Set([_ownLid, _ownPn].filter(Boolean))];
+              if (_ownTargets.length && typeof client.assertSessions === 'function') {
+                await client.assertSessions(_ownTargets, false).catch(() => null);
+              }
+            } catch {}
             const { getSudoUsers } = await import('./database/config.js');
             const sudoList = await getSudoUsers().catch(() => []);
             autoScanGroupsForSudo(client, [...new Set([...sudoList, DEV_NUMBER])], groups).catch(() => {});
