@@ -1,4 +1,5 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { resolveTargetIdentity } from '../../lib/targetResolver.js';
 
   export default {
       name: 'profile',
@@ -24,36 +25,30 @@ import { sendInteractive } from '../../lib/sendInteractive.js';
                   return;
               }
 
-              let targetUser = m.sender;
-
-              if (m.quoted) {
-                  targetUser = m.quoted.sender;
-              } else if (text) {
-                  if (text.includes('@')) {
-                      const mentionedJid = m.mentionedJid && m.mentionedJid[0];
-                      if (mentionedJid) targetUser = mentionedJid;
-                  } else {
-                      const cleanedNumber = text.replace(/\s+/g, '').replace(/[^\d+]/g, '');
-                      if (/^\+?\d{10,15}$/.test(cleanedNumber)) {
-                          let formattedNumber = cleanedNumber;
-                          if (formattedNumber.startsWith('+')) formattedNumber = formattedNumber.substring(1);
-                          targetUser = formattedNumber.includes('@') ? formattedNumber : `${formattedNumber}@s.whatsapp.net`;
-                      }
-                  }
+              let participants = [];
+              if (m.isGroup) {
+                  try {
+                      const meta = await client.groupMetadata(m.chat);
+                      participants = meta?.participants || [];
+                  } catch {}
               }
-
+              const targetIdentity = await resolveTargetIdentity(client, context, { participants, allowSelfFallback: true, allowUsernameOnly: true }).catch(() => null);
+              const targetUser = targetIdentity?.mentionJid || targetIdentity?.jid || m.sender;
               let displayName;
               try {
-                  const profileName = await client.getName(targetUser);
-                  displayName = profileName || targetUser.split('@')[0];
+                  const profileName = await client.getName(targetIdentity?.pnJid || targetUser);
+                  displayName = targetIdentity?.username ? '@' + targetIdentity.username : (profileName || targetIdentity?.label || targetUser.split('@')[0]);
               } catch {
-                  displayName = targetUser.split('@')[0];
+                  displayName = targetIdentity?.label || targetUser.split('@')[0];
               }
 
               let ppUrl = pict;
-              try {
-                  ppUrl = await client.profilePictureUrl(targetUser, 'image');
-              } catch {}
+              for (const candidate of [...new Set([targetIdentity?.pnJid, targetIdentity?.lidJid, targetUser].filter(Boolean))]) {
+                  try {
+                      ppUrl = await client.profilePictureUrl(candidate, 'image');
+                      if (ppUrl) break;
+                  } catch {}
+              }
 
               await client.sendMessage(m.chat, {
                   image: { url: ppUrl },

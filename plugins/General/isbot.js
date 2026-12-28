@@ -1,5 +1,5 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
-import { resolveSenderJid } from '../../lib/lidResolver.js';
+import { resolveTargetIdentity, senderIdentity, participantIdentity } from '../../lib/targetResolver.js';
 import { getDevice } from '@whiskeysockets/baileys';
 
 const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
@@ -19,8 +19,6 @@ const DEVICE_LABELS = {
 };
 
 const getPlatform = (msgId, rawKeyJid) => {
-    // Primary: Baileys' own getDevice() decodes the message ID scheme itself
-    // (android/ios/web/desktop/unknown) — this is the accurate source, not a guess.
     let detected = 'unknown';
     try {
         detected = getDevice(msgId || '') || 'unknown';
@@ -33,8 +31,6 @@ const getPlatform = (msgId, rawKeyJid) => {
         return (rawKeyJid || '').endsWith('@lid') ? `${label} (Linked Device)` : label;
     }
 
-    // Fallback: only used when getDevice() can't classify the ID at all.
-    // Explicitly labeled "guessed" so it's never confused with a confirmed result.
     const id = msgId || '';
     if (id.startsWith('3EB0')) return 'Desktop / Web (guessed)';
     if (id.startsWith('3A')) return 'iOS (guessed)';
@@ -48,12 +44,13 @@ const runChecks = (id, rawKeyJid, resolvedSender, mtype) => {
     const dvFail = getDeviceId(rawKeyJid) > 0;
 
     const resolvedNum = _num(resolvedSender || '');
-    const pfFail = resolvedNum.length > 13;
+    const isLidForm = (resolvedSender || '').endsWith('@lid') || (resolvedSender || '').endsWith('@hosted.lid');
+    const pfFail = !isLidForm && resolvedNum.length > 13;
 
     const idFail = !/^[A-F0-9]{32}$/i.test(id);
 
     const isBotId = (id.startsWith('3EB0') || id.startsWith('BAE5')) && id.length <= 24;
-    const isBotSender = resolvedNum.length > 13 || (resolvedSender || '').endsWith('@bot');
+    const isBotSender = pfFail || (resolvedSender || '').endsWith('@bot');
     
     let isBot = isBotId || isBotSender;
     
@@ -92,21 +89,23 @@ export default {
             }
 
             const isLid = (rawKeyJid || '').endsWith('@lid');
-            let lidResolved = false;
-
-            if (isLid && !(resolvedSender || '').endsWith('@lid')) {
-                lidResolved = true;
-            } else if (isLid) {
+            let participants = [];
+            if (m.isGroup || m.chat?.endsWith('@g.us')) {
                 try {
-                    const r = await resolveSenderJid(rawKeyJid, m.chat, client, m.key);
-                    if (r && !r.endsWith('@lid')) {
-                        resolvedSender = r;
-                        lidResolved = true;
-                    }
+                    const meta = await client.groupMetadata(m.chat);
+                    participants = meta?.participants || [];
                 } catch {}
             }
+            const identity = isQuoted
+                ? await resolveTargetIdentity(client, { ...context, text: '' }, { participants }).catch(() => null)
+                : senderIdentity(m, participants);
+            const fallback = participantIdentity(resolvedSender || rawKeyJid || '');
+            const who = identity?.label || fallback.label;
+            const mentionJid = identity?.mentionJid || fallback.mentionJid;
+            const lidResolved = !!(identity && identity.lid && identity.pn);
+            if (identity?.pnJid) resolvedSender = identity.pnJid;
+            else if (identity?.lidJid) resolvedSender = identity.lidJid;
 
-            const displayNum = _num(resolvedSender);
             const platform = getPlatform(id, rawKeyJid);
             const deviceStatus = getDeviceId(rawKeyJid) > 0 ? 'Secondary' : 'Primary';
             const deviceId = getDeviceId(rawKeyJid);
@@ -122,7 +121,7 @@ export default {
             const report =
                 `*「 ISBOT CHECKER 」*\n\n` +
                 `*Target*\n` +
-                `- Sender : @${displayNum}${lidTag}\n` +
+                `- Sender : ${who}${lidTag}\n` +
                 `- Platform : ${platform}\n` +
                 `- Device Status : ${deviceStatus}\n` +
                 `- Device ID : ${deviceId}\n` +
@@ -142,7 +141,7 @@ export default {
                 `#${id || 'UNKNOWN'}`;
 
             await client.sendMessage(m.chat, { react: { text: isBot ? '🤖' : '✅', key: m.reactKey } }).catch(() => {});
-            return sendInteractive(client, m, report);
+            return sendInteractive(client, m, report, { mentions: mentionJid ? [mentionJid] : [] });
         } catch (e) {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, `╭─❏ 「 ISBOT ERROR」\n│ ${e?.message || e}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
