@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.47
+
+- **Username users work everywhere now** - kick, warn, promote, demote, ban, block, addsudo and the rest all understand `@username` and LID users, by reply, mention or typed username. Sudo and ban lists remember the username and LID too, so a username-only sudo actually works when they send a command.
+- **Anti features understand usernames** - antilink, antigroupstatus, antispam, antibadword, antisticker and friends delete, warn and kick username users properly, and a username admin is left alone like any other admin. Antibot no longer flags every username user as a bot.
+- **Anti-DM blocks username users** - if WhatsApp will not server-block a username-only account, the bot keeps its own block list, drops their DMs and mutes and archives the chat.
+- **Reply targets fixed** - replying `.addsudo` or `.lookup` to someone now uses that person, never the person who sent the command, and lookup no longer shows LID digits as a fake phone number.
+- **Admin badge** - new `.adminbadge` / `.admb` for group admins.
+- **Faster in groups** - LID lookups no longer hold up normal group messages, and repeated lookups are shared instead of repeated.
+- **Own-account group commands** - messages sent from the bot account in a group ask the phone to resend when they cannot be decrypted, instead of being dropped silently.
+
 ## 1.2.46
 
 - **Anti-DM actually blocks now** - fixed stale settings cache reading OFF right after toggling ON, block retries across phone/LID/username forms with mapping priming, and failures retry on the next message instead of cooling down for 10 minutes.
