@@ -1,4 +1,6 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { participantIdentity } from '../../lib/targetResolver.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
 
 export default {
     name: 'listonline',
@@ -15,35 +17,28 @@ export default {
             const meta = await client.groupMetadata(m.chat);
             const participants = (meta.participants || []).slice(0, 25);
 
+            await primeGroupUsernames(client, participants, { chat: m.chat }).catch(() => {});
             const memberMap = [];
             for (const p of participants) {
-                const rawJid = p.id || p.jid || '';
-                if (!rawJid) continue;
-
-                const isLid = rawJid.endsWith('@lid');
-                const lidNum = isLid ? rawJid.split('@')[0].split(':')[0] : '';
-                let phone = '';
-
-                if (!isLid) {
-                    phone = rawJid.split('@')[0].split(':')[0].replace(/\D/g, '');
-                } else {
-                    const cached = globalThis.lidPhoneCache?.get(lidNum);
-                    if (cached) {
-                        phone = String(cached).replace(/\D/g, '');
-                    } else if (globalThis.resolvePhoneFromLid) {
-                        const resolved = globalThis.resolvePhoneFromLid(rawJid);
-                        if (resolved && !resolved.endsWith('@lid')) {
-                            phone = resolved.split('@')[0].replace(/\D/g, '');
-                        }
+                const identity = participantIdentity(p);
+                const originalJid = identity.participantJid || p.id || p.jid || '';
+                if (!originalJid) continue;
+                let phone = identity.pn || '';
+                if (!phone && identity.lid) {
+                    const cached = globalThis.lidPhoneCache?.get(identity.lid);
+                    if (cached) phone = String(cached).replace(/\D/g, '');
+                    else if (globalThis.resolvePhoneFromLid) {
+                        const resolved = globalThis.resolvePhoneFromLid(identity.lidJid);
+                        if (resolved && !resolved.endsWith('@lid')) phone = resolved.split('@')[0].replace(/\D/g, '');
                     }
                 }
-
                 memberMap.push({
-                    originalJid: rawJid,
+                    originalJid,
                     phoneJid: phone ? phone + '@s.whatsapp.net' : '',
-                    lidJid: lidNum ? lidNum + '@lid' : '',
+                    lidJid: identity.lidJid || '',
                     phone,
-                    lidNum
+                    lidNum: identity.lid || '',
+                    label: identity.label
                 });
             }
 
@@ -62,7 +57,7 @@ export default {
             const presenceMap = global._toxicPresenceMap || new Map();
             const onlineList = [];
 
-            for (const { originalJid, phoneJid, lidJid, phone, lidNum } of memberMap) {
+            for (const { originalJid, phoneJid, lidJid, phone, lidNum, label } of memberMap) {
                 const data =
                     presenceMap.get(originalJid) ||
                     presenceMap.get(phoneJid) ||
@@ -75,18 +70,17 @@ export default {
                     (data.lastKnownPresence === 'available' || data.lastKnownPresence === 'composing' || data.lastKnownPresence === 'recording') &&
                     (Date.now() - (data.timestamp || 0)) < 120000
                 ) {
-                    const displayJid = (phoneJid && !phoneJid.endsWith('@lid')) ? phoneJid : originalJid;
-                    onlineList.push(displayJid);
+                    onlineList.push({ jid: originalJid, label });
                 }
             }
 
             await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } });
             const body = onlineList.length > 0
-                ? onlineList.map((j, i) => `│ [${i + 1}] @${j.split('@')[0]}`).join('\n')
+                ? onlineList.map((entry, i) => `│ [${i + 1}] ${entry.label}`).join('\n')
                 : '│ Nobody seems online right now.\n│ WhatsApp only reports presence for subscribed contacts.';
             return client.sendMessage(m.chat, {
                 text: `╭─❏ 「 Oɴʟɪɴᴇ Mᴇᴍʙᴇʀs」\n│\n${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`,
-                mentions: onlineList
+                mentions: onlineList.map(entry => entry.jid)
             });
         } catch {
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });

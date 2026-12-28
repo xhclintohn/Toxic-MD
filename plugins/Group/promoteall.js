@@ -1,18 +1,12 @@
 import middleware from '../../utils/botUtil/middleware.js';
-import { resolveTargetJid } from '../../lib/lidResolver.js';
+import { participantIdentity, senderIdentity } from '../../lib/targetResolver.js';
+import { getSkipNums, isSkippedIdentity } from '../../lib/groupKick.js';
 
 const BOX = (title, lines) => {
     const body = (Array.isArray(lines) ? lines : [lines]).map(l => `│ ${l}`).join('\n');
     return `╭─❏ 「 ${title}」
 │
 ${body}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
-};
-
-const resolveP = (p, participants) => {
-    if (p.pn) return String(p.pn).replace(/\D/g, '') + '@s.whatsapp.net';
-    const base = p.jid || p.id || '';
-    if (base && !base.endsWith('@lid')) return base.split(':')[0].split('@')[0].replace(/\D/g, '') + '@s.whatsapp.net';
-    return resolveTargetJid(base, participants);
 };
 
 export default {
@@ -30,8 +24,18 @@ export default {
             try {
                 const meta = await client.groupMetadata(m.chat);
                 const participants = meta.participants;
-                const nonAdmins = participants.filter(p => p.admin !== 'admin' && p.admin !== 'superadmin');
-                const jids = nonAdmins.map(p => resolveP(p, participants)).filter(Boolean);
+                const skip = await getSkipNums(client, null);
+                const seen = new Set();
+                const jids = [];
+                for (const participant of participants) {
+                    if (participant.admin === 'admin' || participant.admin === 'superadmin') continue;
+                    const identity = participantIdentity(participant);
+                    const jid = identity.participantJid || identity.jid;
+                    if (!jid || seen.has(jid)) continue;
+                    if (isSkippedIdentity(skip, identity)) continue;
+                    seen.add(jid);
+                    jids.push(jid);
+                }
 
                 if (!jids.length) return client.sendMessage(m.chat, { text: BOX('PROMOTEALL', ["Everyone's already an admin. Nothing to do."]) });
 
