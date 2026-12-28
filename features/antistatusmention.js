@@ -1,19 +1,16 @@
-import { getGroupSettings, addWarn, resetWarn, getWarnLimit } from '../database/config.js';
-import { resolveTargetJid } from '../lib/lidResolver.js';
+import { getGroupSettings, addWarn, resetWarn, getWarnLimit, getSudoUsers } from '../database/config.js';
+import { senderIdentity, participantIdentity, matchesIdentity, isAdminIdentity, identityMatchesList, enrichIdentity } from '../lib/targetResolver.js';
 
+const DEV_NUMBER = '254114885159';
+const _botIdentity = (client) => participantIdentity({ id: client.user?.id || '', lid: client.user?.lid || '', username: client.user?.username || '' });
+const _label = (identity) => identity.username ? '@' + identity.username : (identity.pn ? '@' + identity.pn : '@user');
+const _isDev = (identity) => identity.pn === DEV_NUMBER || identity.username === 'xhclinton';
+const _isExempt = (client, participants, identity, sudoUsers, meta) => {
+    const ownerNum = (process.env.OWNER_NUMBER || '').replace(/\D/g, '').slice(-12);
+    return _isDev(identity) || matchesIdentity(identity, _botIdentity(client)) || identityMatchesList(sudoUsers || [], identity) || !!(meta?.owner && matchesIdentity(identity, participantIdentity(meta.owner))) || !!(ownerNum && identity.pn && identity.pn.slice(-12) === ownerNum);
+};
 const fmt = (msg) => `╭─❏ 「 ANTISTATUSMENTION 」
 │  ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
-
-const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-
-const _idSet = (p) => {
-    const ids = new Set();
-    for (const v of [p.phoneNumber, p.phone_number, p.pn, p.id, p.jid, p.lid]) {
-        const n = _num(v || '');
-        if (n) ids.add(n);
-    }
-    return ids;
-};
 
 export default async (client, m) => {
     try {
@@ -21,48 +18,39 @@ export default async (client, m) => {
         if (m.key.fromMe) return;
         if (!m.isGroup) return;
         if (m.mtype !== 'groupStatusMentionMessage') return;
+        if (_isDev(senderIdentity(m))) return;
 
         const groupSettings = await getGroupSettings(m.chat);
         const mode = (groupSettings.antistatusmention || 'off').toLowerCase();
         if (!mode || mode === 'off' || mode === 'false') return;
 
         const groupMetadata = await client.groupMetadata(m.chat);
-        const sender = resolveTargetJid(m.sender, groupMetadata.participants);
+        const participants = groupMetadata.participants || [];
+        const identity = senderIdentity(m, participants);
+        if (!identity.participantJid && !identity.mentionJid) return;
+        const sudoUsers = await getSudoUsers().catch(() => []);
+        if (_isExempt(client, participants, identity, sudoUsers, groupMetadata)) return;
+        const isAdmin = isAdminIdentity(participants, identity);
+        await enrichIdentity(client, identity, { participants, probePn: false }).catch(() => identity);
+        if (_isExempt(client, participants, identity, sudoUsers, groupMetadata)) return;
 
-        if (!sender) {
-            return;
-        }
+        const label = _label(identity);
+        const mentionJid = identity.mentionJid || m.key.participant || m.sender;
+        const kickJid = identity.participantJid || mentionJid;
+        const warnKey = identity.storeKey || kickJid.split('@')[0].split(':')[0];
+        const isBotAdmin = isAdminIdentity(participants, _botIdentity(client));
 
-        const senderNum = _num(sender);
-        const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
-        const botNum = _num(botRaw);
-
-        const senderIds = new Set([senderNum, _num(m.sender), _num(m.key?.participant), _num(m.key?.participantAlt)].filter(Boolean));
-        const botIds = new Set([botNum, _num(client.user?.lid)].filter(Boolean));
-        const isAdmin = groupMetadata.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...senderIds].some(n => ids.has(n));
-        });
-        const isBotAdmin = groupMetadata.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...botIds].some(n => ids.has(n));
-        });
-
-        const username = senderNum || sender.split('@')[0];
-
-        if (isAdmin) {
+        if (isAdmin || isAdminIdentity(participants, identity)) {
             await client.sendMessage(m.chat, {
-                text: fmt(`Admin @${username} dropped a status mention.\nAdmins get a pass — but keep it minimal. 😒`),
-                mentions: [sender] });
+                text: fmt(`Admin ${label} dropped a status mention.\nAdmins get a pass — but keep it minimal. 😒`),
+                mentions: [mentionJid] });
             return;
         }
 
         if (!isBotAdmin) {
             await client.sendMessage(m.chat, {
-                text: fmt(`@${username} sent a status mention.\nMake me admin so I can actually do something about it. 😤`),
-                mentions: [sender] });
+                text: fmt(`${label} sent a status mention.\nMake me admin so I can actually do something about it. 😤`),
+                mentions: [mentionJid] });
             return;
         }
 
@@ -72,40 +60,40 @@ export default async (client, m) => {
                     remoteJid: m.chat,
                     fromMe: false,
                     id: m.key.id,
-                    participant: m.key.participant || m.sender } });
+                    participant: m.key.participant || identity.participantJid || mentionJid } });
         } catch (e) {
         }
 
         if (mode === 'kick') {
             try {
-                await client.groupParticipantsUpdate(m.chat, [sender], 'remove');
+                await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove');
                 await client.sendMessage(m.chat, {
-                    text: fmt(`🚫 @${username} KICKED for status mention.\nMessage deleted. Rules aren't optional. 😈`),
-                    mentions: [sender] });
+                    text: fmt(`🚫 ${label} KICKED for status mention.\nMessage deleted. Rules aren't optional. 😈`),
+                    mentions: [mentionJid] });
             } catch (e) {
                 await client.sendMessage(m.chat, {
-                    text: fmt(`Tried to kick @${username} for status mention but failed.\nCheck my permissions. 😠`),
-                    mentions: [sender] });
+                    text: fmt(`Tried to kick ${label} for status mention but failed.\nCheck my permissions. 😠`),
+                    mentions: [mentionJid] });
             }
             return;
         }
 
         const MAX_WARNS = await getWarnLimit(m.chat);
-        const newCount = await addWarn(m.chat, username);
+        const newCount = await addWarn(m.chat, warnKey);
         const remaining = MAX_WARNS - newCount;
 
         if (newCount >= MAX_WARNS) {
-            await resetWarn(m.chat, username);
-            try { await client.groupParticipantsUpdate(m.chat, [sender], 'remove'); } catch {}
+            await resetWarn(m.chat, warnKey);
+            try { await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove'); } catch {}
             await client.sendMessage(m.chat, {
-                text: fmt(`🚨 @${username} KICKED!\n│ Reason: Status mention spam\n│ Warns: ${newCount}/${MAX_WARNS}\n│ That's your limit. Get out. 😈`),
-                mentions: [sender] });
+                text: fmt(`🚨 ${label} KICKED!\n│ Reason: Status mention spam\n│ Warns: ${newCount}/${MAX_WARNS}\n│ That's your limit. Get out. 😈`),
+                mentions: [mentionJid] });
             return;
         }
 
         await client.sendMessage(m.chat, {
-            text: fmt(`⚠️ @${username}, warned for status mention!\n│ Message deleted.\n│ Warns: ${newCount}/${MAX_WARNS}\n│ ${remaining} more and you're GONE. 😈`),
-            mentions: [sender] });
+            text: fmt(`⚠️ ${label}, warned for status mention!\n│ Message deleted.\n│ Warns: ${newCount}/${MAX_WARNS}\n│ ${remaining} more and you're GONE. 😈`),
+            mentions: [mentionJid] });
     } catch (err) {
         console.error('[ANTISTATUSMENTION] Error:', err.message);
     }

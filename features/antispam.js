@@ -1,31 +1,22 @@
-import { getGroupSettings, addWarn, resetWarn, getWarnLimit, banUser } from '../database/config.js';
-import { resolveTargetJid } from '../lib/lidResolver.js';
+import { getGroupSettings, addWarn, resetWarn, getWarnLimit, banUser, getSudoUsers } from '../database/config.js';
+import { senderIdentity, participantIdentity, matchesIdentity, isAdminIdentity, identityMatchesList, identityKeys, enrichIdentity } from '../lib/targetResolver.js';
 
 const DEV_NUMBER = '254114885159';
-const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-const _idSet = (p) => {
-    const ids = new Set();
-    for (const v of [p.phoneNumber, p.phone_number, p.pn, p.id, p.jid, p.lid]) {
-        const n = _num(v || '');
-        if (n) ids.add(n);
-    }
-    return ids;
+const _botIdentity = (client) => participantIdentity({ id: client.user?.id || '', lid: client.user?.lid || '', username: client.user?.username || '' });
+const _label = (identity) => identity.username ? '@' + identity.username : (identity.pn ? '@' + identity.pn : '@user');
+const _isDev = (identity) => identity.pn === DEV_NUMBER || identity.username === 'xhclinton';
+const _isExempt = (client, participants, identity, sudoUsers, meta) => {
+    const ownerNum = (process.env.OWNER_NUMBER || '').replace(/\D/g, '').slice(-12);
+    return _isDev(identity) || matchesIdentity(identity, _botIdentity(client)) || identityMatchesList(sudoUsers || [], identity) || isAdminIdentity(participants, identity) || !!(meta?.owner && matchesIdentity(identity, participantIdentity(meta.owner))) || !!(ownerNum && identity.pn && identity.pn.slice(-12) === ownerNum);
 };
-
+const _trackKeyOf = (identity) => identity.lid ? 'lid:' + identity.lid : (identity.pn || (identity.username ? '@' + identity.username : ''));
 const fmt = (msg) => `╭─❏ 「 ANTISPAM 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
-
-// Flood: too many messages in a short window (not aggressive)
 const FLOOD_THRESHOLD = 8;
 const FLOOD_WINDOW_MS = 6000;
-
-// Same-text spam: identical body repeated
 const REPEAT_THRESHOLD = 4;
 const REPEAT_WINDOW_MS = 20000;
-
-// Soft rate: many msgs in one minute (backup)
 const MINUTE_THRESHOLD = 18;
 const MINUTE_WINDOW_MS = 60000;
-
 const _msgLog = new Map();
 const _textLog = new Map();
 const _minuteLog = new Map();
@@ -76,17 +67,17 @@ export default async (client, m) => {
     try {
         if (!m || !m.chat || !m.chat.endsWith('@g.us')) return;
         if (m.key?.fromMe) return;
-        if (_num(m.sender) === DEV_NUMBER) return;
+        const syncIdentity = senderIdentity(m);
+        if (_isDev(syncIdentity)) return;
 
         const gs = await getGroupSettings(m.chat);
         const mode = gs?.antispam || 'off';
         if (mode === 'off' || mode === false || mode === 'false') return;
 
-        const senderNum = _num(m.sender);
-        if (!senderNum) return;
+        const trackId = _trackKeyOf(syncIdentity);
+        if (!trackId) return;
 
-        // cooldown after action (avoid double-kick spam)
-        const cdKey = m.chat + ':' + senderNum;
+        const cdKey = m.chat + ':' + trackId;
         if (_cooldown.has(cdKey) && Date.now() - _cooldown.get(cdKey) < 15000) return;
 
         const trackKey = cdKey;
@@ -114,73 +105,65 @@ export default async (client, m) => {
 
         const meta = await client.groupMetadata(m.chat).catch(() => null);
         if (!meta) return;
-        const sender = resolveTargetJid(m.sender, meta.participants) || m.sender;
-        if (!sender) return;
+        const participants = meta.participants || [];
+        const identity = senderIdentity(m, participants);
+        if (!identity.participantJid && !identity.mentionJid) return;
+        const sudoUsers = await getSudoUsers().catch(() => []);
+        if (_isExempt(client, participants, identity, sudoUsers, meta)) return;
+        await enrichIdentity(client, identity, { participants, probePn: false }).catch(() => identity);
+        if (_isExempt(client, participants, identity, sudoUsers, meta)) return;
 
-        const sNum = _num(sender) || senderNum;
-        const botRaw = client.decodeJid ? client.decodeJid(client.user.id) : (client.user?.id || '');
-        const botNum = _num(botRaw);
+        const label = _label(identity);
+        const mentionJid = identity.mentionJid || m.key.participant || m.sender;
+        const kickJid = identity.participantJid || mentionJid;
+        const warnKey = identity.storeKey || kickJid.split('@')[0].split(':')[0];
+        const isBotAdmin = isAdminIdentity(participants, _botIdentity(client));
 
-        const senderIds = new Set([sNum, _num(m.sender), _num(m.key?.participant), _num(m.key?.participantAlt)].filter(Boolean));
-        const botIds = new Set([botNum, _num(client.user?.lid)].filter(Boolean));
-        const isAdmin = meta.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...senderIds].some(n => ids.has(n));
-        });
-        const isBotAdmin = meta.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...botIds].some(n => ids.has(n));
-        });
-
-        if (isAdmin) return;
-        if (botIds.has(sNum) || sNum === DEV_NUMBER) return;
-
-        // Always ban from bot when spam detected (while antispam is on)
         try {
-            if (sNum && sNum.length >= 7 && sNum.length <= 15) {
-                await banUser(sNum);
-            }
+            for (const key of identityKeys(identity)) await banUser(key);
         } catch {}
 
-        // Try delete the spam message
         try {
-            if (m.key) await client.sendMessage(m.chat, { delete: m.key }).catch(() => {});
+            if (m.key) await client.sendMessage(m.chat, {
+                delete: {
+                    remoteJid: m.chat,
+                    fromMe: false,
+                    id: m.key.id,
+                    participant: m.key.participant || identity.participantJid || mentionJid
+                }
+            }).catch(() => {});
         } catch {}
 
         const kickMode = mode === 'kick' || mode === 'hard' || mode === 'strict' || mode === 'ban';
 
         if (kickMode && isBotAdmin) {
-            try { await client.groupParticipantsUpdate(m.chat, [sender], 'remove'); } catch {}
+            try { await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove'); } catch {}
             return client.sendMessage(m.chat, {
-                text: fmt(`🚨 @${sNum} removed & banned!\n│ Reason: ${reason}\n│ Bot access revoked.`),
-                mentions: [sender]
+                text: fmt(`🚨 ${label} removed & banned!\n│ Reason: ${reason}\n│ Bot access revoked.`),
+                mentions: [mentionJid]
             });
         }
 
-        // warn mode (or kick failed / bot not admin)
         let warnCount = 0;
         let MAX_WARNS = 3;
         try {
             MAX_WARNS = await getWarnLimit(m.chat).catch(() => 3) || 3;
-            warnCount = await addWarn(m.chat, sNum).catch(() => 0) || 0;
+            warnCount = await addWarn(m.chat, warnKey).catch(() => 0) || 0;
         } catch {}
 
         if (warnCount >= MAX_WARNS && isBotAdmin) {
-            try { await resetWarn(m.chat, sNum); } catch {}
-            try { await client.groupParticipantsUpdate(m.chat, [sender], 'remove'); } catch {}
+            try { await resetWarn(m.chat, warnKey); } catch {}
+            try { await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove'); } catch {}
             return client.sendMessage(m.chat, {
-                text: fmt(`🚨 @${sNum} KICKED!\n│ Reason: ${reason}\n│ Warns: ${warnCount}/${MAX_WARNS}\n│ Banned from bot.`),
-                mentions: [sender]
+                text: fmt(`🚨 ${label} KICKED!\n│ Reason: ${reason}\n│ Warns: ${warnCount}/${MAX_WARNS}\n│ Banned from bot.`),
+                mentions: [mentionJid]
             });
         }
 
         return client.sendMessage(m.chat, {
-            text: fmt(`⚠️ @${sNum}, stop spamming!\n│ Reason: ${reason}\n│ Warns: ${warnCount}/${MAX_WARNS}\n│ Banned from using the bot.\n│ Keep it up and you're gone.`),
-            mentions: [sender]
+            text: fmt(`⚠️ ${label}, stop spamming!\n│ Reason: ${reason}\n│ Warns: ${warnCount}/${MAX_WARNS}\n│ Banned from using the bot.\n│ Keep it up and you're gone.`),
+            mentions: [mentionJid]
         });
     } catch (e) {
-        // silent
     }
 };

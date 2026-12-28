@@ -1,21 +1,14 @@
-import { getGroupSettings, addWarn, resetWarn, getWarnLimit, getTrustedLinks } from '../database/config.js';
-import { resolveTargetJid } from '../lib/lidResolver.js';
+import { getGroupSettings, addWarn, resetWarn, getWarnLimit, getTrustedLinks, getSudoUsers } from '../database/config.js';
+import { senderIdentity, participantIdentity, matchesIdentity, isAdminIdentity, identityMatchesList, enrichIdentity } from '../lib/targetResolver.js';
 
 const DEV_NUMBER = '254114885159';
-
-const _num = (jid) => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-
-const _idSet = (p) => {
-    const ids = new Set();
-    for (const v of [p.phoneNumber, p.phone_number, p.pn, p.id, p.jid, p.lid]) {
-        const n = _num(v || '');
-        if (n) ids.add(n);
-    }
-    return ids;
+const _botIdentity = (client) => participantIdentity({ id: client.user?.id || '', lid: client.user?.lid || '', username: client.user?.username || '' });
+const _label = (identity) => identity.username ? '@' + identity.username : (identity.pn ? '@' + identity.pn : '@user');
+const _isDev = (identity) => identity.pn === DEV_NUMBER || identity.username === 'xhclinton';
+const _isExempt = (client, participants, identity, sudoUsers, meta) => {
+    const ownerNum = (process.env.OWNER_NUMBER || '').replace(/\D/g, '').slice(-12);
+    return _isDev(identity) || matchesIdentity(identity, _botIdentity(client)) || identityMatchesList(sudoUsers || [], identity) || isAdminIdentity(participants, identity) || !!(meta?.owner && matchesIdentity(identity, participantIdentity(meta.owner))) || !!(ownerNum && identity.pn && identity.pn.slice(-12) === ownerNum);
 };
-
-const isDevJid = (jid) => _num(jid) === DEV_NUMBER;
-
 const fmt = (msg) => `╭─❏ 「 ANTILINK 」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
 function extractDomains(text) {
@@ -37,7 +30,7 @@ export default async (client, m) => {
     try {
         if (!m || !m.chat || !m.chat.endsWith('@g.us')) return;
         if (m.key?.fromMe) return;
-        if (isDevJid(m.sender)) return;
+        if (_isDev(senderIdentity(m))) return;
 
         const groupSettings = await getGroupSettings(m.chat);
         const antilinkMode = (groupSettings.antilink || 'off').toLowerCase();
@@ -89,34 +82,24 @@ export default async (client, m) => {
         }
 
         const groupMetadata = await client.groupMetadata(m.chat);
-        const sender = resolveTargetJid(m.sender, groupMetadata.participants);
+        const participants = groupMetadata.participants || [];
+        const identity = senderIdentity(m, participants);
+        if (!identity.participantJid && !identity.mentionJid) return;
+        const sudoUsers = await getSudoUsers().catch(() => []);
+        if (_isExempt(client, participants, identity, sudoUsers, groupMetadata)) return;
+        await enrichIdentity(client, identity, { participants, probePn: false }).catch(() => identity);
+        if (_isExempt(client, participants, identity, sudoUsers, groupMetadata)) return;
 
-        if (!sender) return;
-
-        const senderNum = _num(sender);
-        const senderIds = new Set([senderNum, _num(m.sender), _num(m.key?.participant), _num(m.key?.participantAlt)].filter(Boolean));
-        const botIds = new Set([_num(client.user?.id), _num(client.user?.lid)].filter(Boolean));
-
-        const isAdmin = groupMetadata.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...senderIds].some(n => ids.has(n));
-        });
-        const isBotAdmin = groupMetadata.participants.some(p => {
-            if (p.admin !== 'admin' && p.admin !== 'superadmin') return false;
-            const ids = _idSet(p);
-            return [...botIds].some(n => ids.has(n));
-        });
-
-        const username = senderNum || sender.split('@')[0];
-        const reason = isChannelForward ? '📡 Channel forward' : '🔗 Link detected';
-
-        if (isAdmin) return;
+        const label = _label(identity);
+        const mentionJid = identity.mentionJid || m.key.participant || m.sender;
+        const kickJid = identity.participantJid || mentionJid;
+        const warnKey = identity.storeKey || kickJid.split('@')[0].split(':')[0];
+        const isBotAdmin = isAdminIdentity(participants, _botIdentity(client));
 
         if (!isBotAdmin) {
             await client.sendMessage(m.chat, {
-                text: fmt(`@${username} sent a link.\nMake me admin so I can actually do something about it. 😤`),
-                mentions: [sender] });
+                text: fmt(`${label} sent a link.\nMake me admin so I can actually do something about it. 😤`),
+                mentions: [mentionJid] });
             return;
         }
 
@@ -126,7 +109,7 @@ export default async (client, m) => {
                     remoteJid: m.chat,
                     fromMe: false,
                     id: m.key.id,
-                    participant: m.key.participant || m.sender
+                    participant: m.key.participant || identity.participantJid || mentionJid
                 }
             });
         } catch (e) {
@@ -134,18 +117,18 @@ export default async (client, m) => {
 
         if (antilinkMode === 'delete' || antilinkMode === 'on') {
             await client.sendMessage(m.chat, {
-                text: fmt(`🚫 @${username}, links are not allowed here.\n│ Message deleted.`),
-                mentions: [sender]
+                text: fmt(`🚫 ${label}, links are not allowed here.\n│ Message deleted.`),
+                mentions: [mentionJid]
             });
             return;
         }
 
         if (antilinkMode === 'kick') {
             try {
-                await client.groupParticipantsUpdate(m.chat, [sender], 'remove');
+                await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove');
                 await client.sendMessage(m.chat, {
-                    text: fmt(`🚨 @${username} KICKED!\n│ Reason: links are not allowed here.\n│ Kick mode — zero tolerance. 😈`),
-                    mentions: [sender]
+                    text: fmt(`🚨 ${label} KICKED!\n│ Reason: links are not allowed here.\n│ Kick mode — zero tolerance. 😈`),
+                    mentions: [mentionJid]
                 });
             } catch (e) {
             }
@@ -153,22 +136,22 @@ export default async (client, m) => {
         }
 
         const MAX_WARNS = await getWarnLimit(m.chat);
-        const newCount = await addWarn(m.chat, username);
+        const newCount = await addWarn(m.chat, warnKey);
         const remaining = MAX_WARNS - newCount;
 
         if (newCount >= MAX_WARNS) {
-            await resetWarn(m.chat, username);
-            try { await client.groupParticipantsUpdate(m.chat, [sender], 'remove'); } catch {}
+            await resetWarn(m.chat, warnKey);
+            try { await client.groupParticipantsUpdate(m.chat, [kickJid], 'remove'); } catch {}
             await client.sendMessage(m.chat, {
-                text: fmt(`🚨 @${username} KICKED!\n│ Reason: links are not allowed here\n│ Warns: ${newCount}/${MAX_WARNS}\n│ That's it. Get out. 😈\n│ Warn count wiped clean.`),
-                mentions: [sender]
+                text: fmt(`🚨 ${label} KICKED!\n│ Reason: links are not allowed here\n│ Warns: ${newCount}/${MAX_WARNS}\n│ That's it. Get out. 😈\n│ Warn count wiped clean.`),
+                mentions: [mentionJid]
             });
             return;
         }
 
         await client.sendMessage(m.chat, {
-            text: fmt(`⚠️ @${username}, warned!\n│ Reason: links are not allowed here\n│ Message deleted.\n│ Warns: ${newCount}/${MAX_WARNS}\n│ ${remaining} more and you're GONE. 😈`),
-            mentions: [sender]
+            text: fmt(`⚠️ ${label}, warned!\n│ Reason: links are not allowed here\n│ Message deleted.\n│ Warns: ${newCount}/${MAX_WARNS}\n│ ${remaining} more and you're GONE. 😈`),
+            mentions: [mentionJid]
         });
     } catch (err) {
         console.error('[ANTILINK] Error:', err.message);

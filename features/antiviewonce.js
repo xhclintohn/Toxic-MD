@@ -1,5 +1,6 @@
 import { handleViewOnce } from '@whiskeysockets/baileys';
 import { getCachedSettings } from '../lib/settingsCache.js';
+import { participantIdentity, enrichIdentity } from '../lib/targetResolver.js';
 
 const registered = new WeakSet();
 
@@ -22,20 +23,28 @@ export default async (client, m) => {
 
                     const rawBot = client.user?.id || '';
                     const decodedBot = client.decodeJid ? client.decodeJid(rawBot) : rawBot;
-                    const botJid = decodedBot.includes(':')
-                        ? decodedBot.split(':')[0] + '@s.whatsapp.net'
-                        : decodedBot;
+                    const botJid = String(decodedBot || '').replace(/:\d+@/, '@');
                     if (!botJid) return;
 
-                    const senderRaw = (result.sender || '').split('@')[0].split(':')[0];
-                    const senderNum = ((result.sender || '').endsWith('@lid') && globalThis.lidPhoneCache?.get(senderRaw))
-                        ? String(globalThis.lidPhoneCache.get(senderRaw)).replace(/\D/g, '')
-                        : senderRaw || 'Unknown';
+                    const identity = participantIdentity({
+                        id: result.sender || '',
+                        lid: result.senderLid || result.participantLid || '',
+                        phoneNumber: result.senderPn || result.participantPn || '',
+                        username: result.senderUsername || result.username || ''
+                    });
+                    if (result.senderAlt) {
+                        const alt = participantIdentity(result.senderAlt);
+                        if (!identity.pn && alt.pn) identity.pn = alt.pn;
+                        if (!identity.lid && alt.lid) identity.lid = alt.lid;
+                    }
+                    await enrichIdentity(client, identity, { probePn: false }).catch(() => identity);
+                    const senderLabel = identity.username ? '@' + identity.username : (identity.pn ? '@' + identity.pn : '@user');
                     const chatType = (result.chatJid || '').endsWith('@g.us') ? 'Group 👥' : 'DM 💬';
                     const ts = new Date().toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' });
                     const extra = (result.caption || '').trim();
-                    const mentions = result.sender ? [result.sender] : [];
-                    const caption = `╭─❏ 「 VIEW ONCE RETRIEVED」\n│ Sender: @${senderNum}\n│ Chat: ${chatType}\n│ Time: ${ts}\n${extra ? '│ Caption: ' + extra + '\n' : ''}│ \n│ Saved before it could disappear.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
+                    const mentionJid = identity.mentionJid || result.sender || '';
+                    const mentions = mentionJid ? [mentionJid] : [];
+                    const caption = `╭─❏ 「 VIEW ONCE RETRIEVED」\n│ Sender: ${senderLabel}\n│ Chat: ${chatType}\n│ Time: ${ts}\n${extra ? '│ Caption: ' + extra + '\n' : ''}│ \n│ Saved before it could disappear.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
                     if (result.type === 'image') {
                         await client.sendMessage(botJid, { image: result.buffer, caption, mentions });

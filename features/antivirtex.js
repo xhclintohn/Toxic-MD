@@ -1,4 +1,4 @@
-import { enforceAnti } from '../lib/antiGuard.js';
+import { enforceAntiIdentity } from './antihidetag.js';
 
 export default async (client, m) => {
     try {
@@ -10,6 +10,6 @@ export default async (client, m) => {
             nativeFlowSize = JSON.stringify(params).length;
         } catch {}
         if (body.length <= 4500 && nativeFlowSize <= 3500) return;
-        await enforceAnti(client, m, 'antivirtex', 'ANTIVIRTEX', 'virtex / crash text is not allowed here');
+        await enforceAntiIdentity(client, m, 'antivirtex', 'ANTIVIRTEX', 'virtex / crash text is not allowed here');
     } catch {}
 };

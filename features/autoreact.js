@@ -29,7 +29,7 @@ export default async (client, m) => {
         let emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
         if (emoji === _lastEmoji) emoji = EMOJIS[(EMOJIS.indexOf(emoji) + 1) % EMOJIS.length];
         _lastEmoji = emoji;
-        await client.sendMessage(m.chat, { react: { text: emoji, key: m.key } });
+        await client.sendMessage(remoteJid || m.chat, { react: { text: emoji, key: m.key } });
     } catch (e) {
         console.log('❌ [AUTOREACT]:', e?.message || e);
     }
