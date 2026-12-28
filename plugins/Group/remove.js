@@ -1,9 +1,10 @@
 import middleware from '../../utils/botUtil/middleware.js';
 import { resolveTargetJid } from '../../lib/lidResolver.js';
 import { sendInteractive } from '../../lib/sendInteractive.js';
-import { resolveTarget as resolveUserTarget, pickActionableJid, primeGroupUsernames } from '../../lib/usernameResolver.js';
-import { matchByCountryCode, parseCountryCodeArg, participantIdSet } from '../../lib/countryCode.js';
-import { getSkipNums, bulkRemove } from '../../lib/groupKick.js';
+import { primeGroupUsernames } from '../../lib/usernameResolver.js';
+import { resolveTargetIdentity, senderIdentity, participantIdentity, findParticipantIdentity, identityMatchesList } from '../../lib/targetResolver.js';
+import { matchByCountryCode, parseCountryCodeArg } from '../../lib/countryCode.js';
+import { getSkipNums, isSkippedIdentity, bulkRemove } from '../../lib/groupKick.js';
 
 const DEV_NUMBER = '254114885159';
 
@@ -31,19 +32,13 @@ export default {
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
           return sendInteractive(client, m, BOX('REMOVE', [`No members with country code +${codeArg} in this group.`]));
         }
-        const skip = await getSkipNums(client, m.sender);
+        const skip = await getSkipNums(client, senderIdentity(m, groupParticipants));
         const targets = [];
         let skipped = 0;
         for (const item of matched) {
-          const p = groupParticipants.find(q => (q.id || q.jid || q.participant || '') === item.jid);
-          let prot = skip.has(item.phone);
-          if (!prot && p) {
-            for (const n of participantIdSet(p)) {
-              if (skip.has(n)) { prot = true; break; }
-            }
-          }
-          if (prot) { skipped++; continue; }
-          targets.push(item.jid);
+          const identity = item.identity || participantIdentity(groupParticipants.find(q => (q.id || q.jid || q.participant || '') === item.jid) || item.jid);
+          if (isSkippedIdentity(skip, identity)) { skipped++; continue; }
+          targets.push(identity.participantJid || item.jid);
         }
         if (!targets.length) {
           await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
@@ -59,10 +54,12 @@ export default {
 
       primeGroupUsernames(client, groupMeta, { chat: m.chat }).catch(() => {});
 
-      const picked = await resolveUserTarget(client, { ...context, participants: groupParticipants }, { participants: groupParticipants, chat: m.chat });
-      let rawJid = picked?.jid || null;
+      let targetIdentity = await resolveTargetIdentity(client, context, { participants: groupParticipants }).catch(() => null);
+      let rawJid = targetIdentity?.participantJid || targetIdentity?.jid || null;
       if (!rawJid && m.mentionedJid && m.mentionedJid.length > 0) rawJid = m.mentionedJid[0];
       if (!rawJid && m.quoted?.sender) rawJid = m.quoted.sender;
+      if (!targetIdentity && rawJid) targetIdentity = findParticipantIdentity(groupParticipants, participantIdentity(rawJid)) || participantIdentity(rawJid);
+      const picked = targetIdentity ? { jid: targetIdentity.participantJid || targetIdentity.jid, label: targetIdentity.label } : null;
 
       if (!rawJid) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
@@ -71,7 +68,7 @@ export default {
       }
 
       const participants = groupParticipants;
-      const targetJid = picked?.jid || resolveTargetJid(rawJid, participants) || pickActionableJid(rawJid, participants);
+      const targetJid = picked?.jid || resolveTargetJid(rawJid, participants) || rawJid;
       const botJid = (client.user.id.split(':')[0].split('@')[0].replace(/\D/g, '')) + '@s.whatsapp.net';
 
       if (!targetJid) {
@@ -80,10 +77,10 @@ export default {
 │ Couldn't find that person in this group.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
       }
 
-      const _targetNum = targetJid.split('@')[0].replace(/\D/g, '');
       const _botNum = botJid.split('@')[0].replace(/\D/g, '');
       const _botLid = (client.user?.lid || '').split(':')[0].split('@')[0].replace(/\D/g, '');
-      if (_targetNum === DEV_NUMBER || _targetNum === _botNum || (_botLid && _targetNum === _botLid)) {
+      const _protected = [DEV_NUMBER, _botNum, _botLid ? 'lid:' + _botLid : '', client.user?.username ? '@' + client.user.username : ''].filter(Boolean);
+      if (identityMatchesList(_protected, targetIdentity)) {
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
         return sendInteractive(client, m, `╭─❏ 「 REMOVE 」
 │ That command cannot be used on the dev or the bot.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);

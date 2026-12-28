@@ -1,4 +1,5 @@
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { resolveTargetIdentity, participantIdentity, matchesIdentity } from '../../lib/targetResolver.js';
 
 const box = (title, body) => {
     const lines = String(body).split('\n').map(l => l.startsWith('│') ? l : `│ ${l}`).join('\n');
@@ -24,10 +25,10 @@ const mediaKind = (inner) => {
 
 const hasKeys = (mm) => !!(mm && (mm.url || mm.directPath || mm.mediaKey));
 
-async function sendRetrieved(client, m, dest, buffer, kind, mediaMsg) {
-    const senderNum = (m.quoted?.sender || '').split('@')[0].split(':')[0] || 'Unknown';
-    const caption = box('VIEW ONCE RETRIEVED', `Sender: @${senderNum}\n│ 📍 Chat: ${m.isGroup ? 'Group' : 'DM'}\n│ \n│ Saved before it could disappear.`);
-    const mentions = m.quoted?.sender ? [m.quoted.sender] : [];
+async function sendRetrieved(client, m, dest, buffer, kind, mediaMsg, identity) {
+    const who = identity?.label || participantIdentity(m.quoted?.sender || '').label || 'Unknown';
+    const caption = box('VIEW ONCE RETRIEVED', `Sender: ${who}\n│ 📍 Chat: ${m.isGroup ? 'Group' : 'DM'}\n│ \n│ Saved before it could disappear.`);
+    const mentions = [identity?.mentionJid || m.quoted?.sender].filter(Boolean);
     if (kind === 'image') {
         await client.sendMessage(dest, { image: buffer, caption, mentions });
     } else if (kind === 'video') {
@@ -56,6 +57,14 @@ export default async (context) => {
     };
 
     try {
+        let participants = [];
+        if (m.isGroup || m.chat?.endsWith('@g.us')) {
+            try {
+                const meta = await client.groupMetadata(m.chat);
+                participants = meta?.participants || [];
+            } catch {}
+        }
+        const identity = await resolveTargetIdentity(client, { ...context, text: '' }, { participants }).catch(() => null);
         let dest = client.user?.id || '';
         if (dest.includes(':')) dest = dest.split(':')[0] + '@s.whatsapp.net';
         if (!dest) dest = client.decodeJid ? client.decodeJid(client.user.id) : client.user.id;
@@ -70,7 +79,7 @@ export default async (context) => {
             try {
                 const buffer = await m.quoted.download();
                 if (buffer && buffer.length) {
-                    return await sendRetrieved(client, m, dest, buffer, kind, m.quoted);
+                    return await sendRetrieved(client, m, dest, buffer, kind, m.quoted, identity);
                 }
             } catch (e) {
             }
@@ -141,7 +150,8 @@ export default async (context) => {
                     const ts = x.timestamp || (x.messageTimestamp ? Number(x.messageTimestamp) * 1000 : 0);
                     return { id: x.key?.id, mtype: x.mtype, sender: x.sender || x.key?.participant || '', ts, hasKeys: hasKeys(mm), mm: mm || null };
                 }).filter(c => c.hasKeys && (Date.now() - c.ts) < 86400000);
-                const mine = all.filter(c => c.sender === sender).sort((a, b) => b.ts - a.ts);
+                const senderIdentity = identity || participantIdentity(sender);
+                const mine = all.filter(c => c.sender === sender || matchesIdentity(participantIdentity(c.sender || ''), senderIdentity)).sort((a, b) => b.ts - a.ts);
                 if (mine.length) {
                     const pick = mine[0];
                     buffer = await client.downloadMediaMessage(pick.mm);
@@ -158,7 +168,7 @@ export default async (context) => {
             return await fail(`Couldn't download it. WhatsApp already removed it.${lastErr ? '\n│ ' + String(lastErr.message || lastErr).slice(0, 80) : ''}`);
         }
 
-        return await sendRetrieved(client, m, dest, buffer, kind, mediaMsg);
+        return await sendRetrieved(client, m, dest, buffer, kind, mediaMsg, identity);
     } catch (e) {
         log('top-level error:', e?.message || e, e?.stack || '');
         await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
