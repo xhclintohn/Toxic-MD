@@ -37,6 +37,8 @@ import antibadword from '../features/antibadword.js';
 import antigroupstatus from '../features/antigroupstatus.js';
 import antilinkgc from '../features/antilinkgc.js';
 import stickerlySession from '../features/stickerlySession.js';
+import quizgames from '../features/quizgames.js';
+import { suggestCommand } from '../lib/didYouMean.js';
 import ownerMiddleware from '../utils/botUtil/Ownermiddleware.js';
 import { lidMappingCache, seedParticipants } from '../handlers/smsg.js';
 import { resolveTargetJid, resolveSenderJid, resolveQuotedJid } from '../lib/lidResolver.js';
@@ -1008,6 +1010,7 @@ export default async (client, m, chatUpdate, store) => {
             antiviewonce(client, m).catch(e => console.log('❌ [ANTIVIEWONCE]:', e.message)),
             autoreact(client, m).catch(e => console.log('❌ [AUTOREACT]:', e.message)),
             stickerlySession(client, m).catch(e => console.log('❌ [STICKERLY]:', e.message)),
+            quizgames({ client, m, body, prefix: usedPrefix, participants: m.metadata?.participants || [] }).catch(e => console.log('❌ [QUIZGAMES]:', e.message)),
         ];
         if (m.isGroup) {
             _featurePromises.push(
@@ -1175,6 +1178,15 @@ export default async (client, m, chatUpdate, store) => {
                 }
             }
         })().catch(() => {});
+
+        if (!cmd && (settings.didyoumean === true || settings.didyoumean === 'true') && commandName && usedPrefix && body.startsWith(usedPrefix) && !isStealthOn && (mode !== 'private' || Owner)) {
+            const suggestion = suggestCommand(commandName, [...Object.keys(commands), ...Object.keys(aliases)]);
+            if (suggestion) {
+                await client.sendMessage(m.chat, {
+                    text: `╭─❏ 「 UNKNOWN COMMAND 」\n│ ${usedPrefix}${commandName} is not a command.\n│ Did you mean ${usedPrefix}${suggestion}?\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`
+                }).catch(() => {});
+            }
+        }
 
         if (cmd) {
             try {
