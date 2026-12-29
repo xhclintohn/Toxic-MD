@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.48
+
+- **Quiz games** - `.quiz` lists guess logo, anime, food, flag and word games plus `.family100`. Answer in chat, `.hint` masks vowels and `.surrender` reveals the answer. Adapted from Elaina-MD by KiyoEditz - thank you.
+- **Group attendance** - admins start with `.mulaiabsen`, members check in with `.absen`, `.cekabsen` lists who is in and `.hapusabsen` ends it. Username users check in fine.
+- **Minesweeper and suit** - `.minesweeper start` then open and flag cells, `.suit rock` plays rock paper scissors against the bot.
+- **Did-you-mean** - typo a command and the bot suggests the closest one. Off by default, `.on didyoumean` turns it on.
+- **Stickerreact true/false** - with `.stickerreact on`, correct answers and wins send a true sticker, wrong ones send a false sticker.
+- **Search by name** - `.applemusic shape of you` and `.sfile naruto` search first, links still work the same.
+- **New commands** - `.pixeldrain` downloads Pixeldrain links, `.wait` finds which anime a screenshot is from, `.memegen top | bottom` puts meme text on a replied image, plus `.igstalk`, `.kusonime`, `.artinama` and `.ayah`.
+- **Fallbacks** - wallpaper, English TTS, screenshot and chess board images try a second source before giving up, and logo generation no longer hangs forever when its service is slow.
+
 ## 1.2.47
 
 - **Username users work everywhere now** - kick, warn, promote, demote, ban, block, addsudo and the rest all understand `@username` and LID users, by reply, mention or typed username. Sudo and ban lists remember the username and LID too, so a username-only sudo actually works when they send a command.

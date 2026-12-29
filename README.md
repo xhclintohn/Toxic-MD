@@ -9,7 +9,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.47-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.48-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -102,6 +102,18 @@ SESSION=YOUR_SESSION_ID
 ---
 
 ## Features
+
+**NEW in 1.2.48**
+
+- Quiz games - `.quiz` guess logo, anime, food, flag and word, plus `.family100`, with `.hint` and `.surrender`
+- Group attendance - `.mulaiabsen`, `.absen`, `.cekabsen`, `.hapusabsen`
+- `.minesweeper` and `.suit` (rock paper scissors vs the bot)
+- Did-you-mean command suggestions, off by default - `.on didyoumean`
+- True/false stickers for stickerreact when it is on
+- `.applemusic` and `.sfile` now take a search name, not just a link
+- New `.pixeldrain`, `.wait` (which anime is this screenshot from), `.memegen`, `.igstalk`, `.kusonime`, `.artinama` and `.ayah`
+- More fallbacks behind the scenes - wallpaper, TTS, screenshot and chess board images keep working when the first source fails
+
 
 **NEW in 1.2.38** - pairing never falls back to the dev number. Type your number in the console or set `PAIRING_NUMBER`; with neither, pairing stops instead of requesting a code for someone else.
 
@@ -230,6 +242,8 @@ Best practices:
 ## Credits
 
 Some features were inspired by [nazedev/hitori](https://github.com/nazedev/hitori) (MIT, © 2024 Naze) and [cheekydavy/mbuvi-md](https://github.com/cheekydavy/mbuvi-md), reimplemented in Toxic-MD style.
+
+Quiz games, attendance, minesweeper, suit and the true/false reaction stickers are adapted from [Elaina-MD](https://github.com/KiyoEditz/Elaina-MD) by KiyoEditz / Kiyo-Team Familia (MIT). Logo, anime and food question data adapted from the same repo. Some API fallbacks in 1.2.48 were also picked from Elaina-MD's plugin list after live testing.
 
 ---
 
