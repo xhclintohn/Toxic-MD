@@ -1,6 +1,7 @@
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { searchMoewalls } from '../../lib/elainaFallbacks.js';
 
 export default async (context) => {
   const { client, m, text } = context;
@@ -35,7 +36,15 @@ export default async (context) => {
   if (count < 1) count = 1;
 
   try {
-    const results = await fetchWallpapers(query);
+    let results = [];
+    try {
+      results = await fetchWallpapers(query);
+    } catch (primaryError) {
+      console.error('Wallpaper primary failed, trying MoeWalls:', primaryError.message);
+    }
+    if (!results.length) {
+      results = await searchMoewalls(query).catch(() => []);
+    }
 
     if (results.length === 0) {
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } });
@@ -78,7 +87,7 @@ async function fetchWallpapers(query) {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36"
     },
-    timeout: 30000
+    timeout: 15000
   });
 
   const $ = cheerio.load(data);
