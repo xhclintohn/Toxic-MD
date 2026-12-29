@@ -1,0 +1,272 @@
+[
+ {
+  "answer": "Doctor",
+  "category": "Profession",
+  "scrambled": "T-O-C-O-D-R"
+ },
+ {
+  "answer": "Teacher",
+  "category": "Profession",
+  "scrambled": "H-C-A-T-E-R-E"
+ },
+ {
+  "answer": "Farmer",
+  "category": "Profession",
+  "scrambled": "A-R-R-F-M-E"
+ },
+ {
+  "answer": "Pilot",
+  "category": "Profession",
+  "scrambled": "O-P-L-T-I"
+ },
+ {
+  "answer": "Nurse",
+  "category": "Profession",
+  "scrambled": "N-S-R-U-E"
+ },
+ {
+  "answer": "Baker",
+  "category": "Profession",
+  "scrambled": "B-R-K-E-A"
+ },
+ {
+  "answer": "Singer",
+  "category": "Profession",
+  "scrambled": "R-N-E-G-I-S"
+ },
+ {
+  "answer": "Lawyer",
+  "category": "Profession",
+  "scrambled": "E-Y-L-W-R-A"
+ },
+ {
+  "answer": "Driver",
+  "category": "Profession",
+  "scrambled": "E-R-R-I-D-V"
+ },
+ {
+  "answer": "Elephant",
+  "category": "Animal",
+  "scrambled": "E-N-L-T-H-P-A-E"
+ },
+ {
+  "answer": "Giraffe",
+  "category": "Animal",
+  "scrambled": "I-G-A-F-E-R-F"
+ },
+ {
+  "answer": "Penguin",
+  "category": "Animal",
+  "scrambled": "N-U-G-E-N-P-I"
+ },
+ {
+  "answer": "Dolphin",
+  "category": "Animal",
+  "scrambled": "H-L-I-P-D-O-N"
+ },
+ {
+  "answer": "Cheetah",
+  "category": "Animal",
+  "scrambled": "E-C-T-H-H-E-A"
+ },
+ {
+  "answer": "Kangaroo",
+  "category": "Animal",
+  "scrambled": "G-O-N-A-K-O-R-A"
+ },
+ {
+  "answer": "Butterfly",
+  "category": "Animal",
+  "scrambled": "B-F-R-U-E-Y-T-L-T"
+ },
+ {
+  "answer": "Octopus",
+  "category": "Animal",
+  "scrambled": "O-T-P-U-C-O-S"
+ },
+ {
+  "answer": "Buffalo",
+  "category": "Animal",
+  "scrambled": "F-A-L-O-U-B-F"
+ },
+ {
+  "answer": "Banana",
+  "category": "Fruit",
+  "scrambled": "N-B-N-A-A-A"
+ },
+ {
+  "answer": "Mango",
+  "category": "Fruit",
+  "scrambled": "M-O-G-N-A"
+ },
+ {
+  "answer": "Pineapple",
+  "category": "Fruit",
+  "scrambled": "L-N-P-E-A-E-I-P-P"
+ },
+ {
+  "answer": "Orange",
+  "category": "Fruit",
+  "scrambled": "E-N-A-G-R-O"
+ },
+ {
+  "answer": "Avocado",
+  "category": "Fruit",
+  "scrambled": "D-V-O-O-C-A-A"
+ },
+ {
+  "answer": "Strawberry",
+  "category": "Fruit",
+  "scrambled": "Y-T-A-R-R-E-B-S-W-R"
+ },
+ {
+  "answer": "Computer",
+  "category": "Thing",
+  "scrambled": "E-U-C-T-R-P-M-O"
+ },
+ {
+  "answer": "Umbrella",
+  "category": "Thing",
+  "scrambled": "L-R-L-M-A-U-E-B"
+ },
+ {
+  "answer": "Bicycle",
+  "category": "Thing",
+  "scrambled": "Y-L-C-B-C-I-E"
+ },
+ {
+  "answer": "Guitar",
+  "category": "Thing",
+  "scrambled": "R-I-U-A-G-T"
+ },
+ {
+  "answer": "Camera",
+  "category": "Thing",
+  "scrambled": "E-R-M-A-C-A"
+ },
+ {
+  "answer": "Mirror",
+  "category": "Thing",
+  "scrambled": "I-O-R-R-R-M"
+ },
+ {
+  "answer": "Kitchen",
+  "category": "Place",
+  "scrambled": "K-T-H-N-C-E-I"
+ },
+ {
+  "answer": "Airport",
+  "category": "Place",
+  "scrambled": "A-P-R-R-T-O-I"
+ },
+ {
+  "answer": "Hospital",
+  "category": "Place",
+  "scrambled": "T-S-A-O-H-P-I-L"
+ },
+ {
+  "answer": "Library",
+  "category": "Place",
+  "scrambled": "R-R-Y-I-A-L-B"
+ },
+ {
+  "answer": "Mountain",
+  "category": "Place",
+  "scrambled": "N-U-T-O-I-A-N-M"
+ },
+ {
+  "answer": "Village",
+  "category": "Place",
+  "scrambled": "A-G-L-I-V-L-E"
+ },
+ {
+  "answer": "Football",
+  "category": "Sport",
+  "scrambled": "O-A-F-L-L-O-B-T"
+ },
+ {
+  "answer": "Tennis",
+  "category": "Sport",
+  "scrambled": "N-I-S-T-E-N"
+ },
+ {
+  "answer": "Boxing",
+  "category": "Sport",
+  "scrambled": "G-B-O-N-I-X"
+ },
+ {
+  "answer": "Swimming",
+  "category": "Sport",
+  "scrambled": "G-M-I-N-I-M-S-W"
+ },
+ {
+  "answer": "Cricket",
+  "category": "Sport",
+  "scrambled": "I-C-E-T-C-K-R"
+ },
+ {
+  "answer": "Athletics",
+  "category": "Sport",
+  "scrambled": "I-H-S-T-L-A-T-C-E"
+ },
+ {
+  "answer": "Morning",
+  "category": "Time",
+  "scrambled": "G-R-I-N-N-O-M"
+ },
+ {
+  "answer": "Holiday",
+  "category": "Time",
+  "scrambled": "L-D-A-Y-H-I-O"
+ },
+ {
+  "answer": "Birthday",
+  "category": "Time",
+  "scrambled": "B-I-H-D-Y-T-R-A"
+ },
+ {
+  "answer": "Rainbow",
+  "category": "Nature",
+  "scrambled": "N-B-R-O-I-W-A"
+ },
+ {
+  "answer": "Thunder",
+  "category": "Nature",
+  "scrambled": "N-H-R-D-T-U-E"
+ },
+ {
+  "answer": "Volcano",
+  "category": "Nature",
+  "scrambled": "N-C-L-V-O-O-A"
+ },
+ {
+  "answer": "Diamond",
+  "category": "Thing",
+  "scrambled": "N-M-A-O-D-I-D"
+ },
+ {
+  "answer": "Blanket",
+  "category": "Thing",
+  "scrambled": "T-E-A-L-K-B-N"
+ },
+ {
+  "answer": "Sandwich",
+  "category": "Food",
+  "scrambled": "C-S-H-N-W-I-D-A"
+ },
+ {
+  "answer": "Chicken",
+  "category": "Food",
+  "scrambled": "C-K-C-H-I-N-E"
+ },
+ {
+  "answer": "Chocolate",
+  "category": "Food",
+  "scrambled": "L-A-H-T-C-E-C-O-O"
+ },
+ {
+  "answer": "Pancake",
+  "category": "Food",
+  "scrambled": "C-K-E-N-A-A-P"
+ }
+]

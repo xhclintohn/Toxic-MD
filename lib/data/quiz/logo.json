@@ -1,0 +1,602 @@
+[
+ {
+  "answer": "Evian",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q1.png"
+ },
+ {
+  "answer": "Kraft",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q3.png"
+ },
+ {
+  "answer": "Maggi",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q4.png"
+ },
+ {
+  "answer": "Burger King",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q5.png"
+ },
+ {
+  "answer": "Ben & Jerry's",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q6.png"
+ },
+ {
+  "answer": "Chipotle",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q7.png"
+ },
+ {
+  "answer": "Dunkin' Donuts",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q9.png"
+ },
+ {
+  "answer": "Fanta",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q10.png"
+ },
+ {
+  "answer": "KitKat",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q11.png"
+ },
+ {
+  "answer": "Taco Bell",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q12.png"
+ },
+ {
+  "answer": "Quaker",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q13.png"
+ },
+ {
+  "answer": "KFC",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q16.png"
+ },
+ {
+  "answer": "Pringles",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q17.png"
+ },
+ {
+  "answer": "Red Bull",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q18.png"
+ },
+ {
+  "answer": "Snickers",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q19.png"
+ },
+ {
+  "answer": "Sprite",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q20.png"
+ },
+ {
+  "answer": "Doritos",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q21.png"
+ },
+ {
+  "answer": "Lays",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q24.png"
+ },
+ {
+  "answer": "Coca Cola",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q26.png"
+ },
+ {
+  "answer": "Domino Pizza",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q29.png"
+ },
+ {
+  "answer": "heineken",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q32.png"
+ },
+ {
+  "answer": "Pepsi",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q33.png"
+ },
+ {
+  "answer": "McDonald's",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q34.png"
+ },
+ {
+  "answer": "Starbucks",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q35.png"
+ },
+ {
+  "answer": "Monster",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q37.png"
+ },
+ {
+  "answer": "Pizza Hut",
+  "img": "https://logoquiz.b-cdn.net/food/questions/food_q38.png"
+ },
+ {
+  "answer": "Android",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/android.png"
+ },
+ {
+  "answer": "Adobe",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/adobe.png"
+ },
+ {
+  "answer": "Chrome",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/chrome.png"
+ },
+ {
+  "answer": "Gmail",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/gmail.png"
+ },
+ {
+  "answer": "Twitter",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/twitter.png"
+ },
+ {
+  "answer": "Xbox",
+  "img": "https://raw.githubusercontent.com/azinker/LogoQuiz/master/images/logos/xbox.png"
+ },
+ {
+  "answer": "Channel",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q1.png"
+ },
+ {
+  "answer": "Champion",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q7.png"
+ },
+ {
+  "answer": "Louis Vuitton",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q8.png"
+ },
+ {
+  "answer": "Levi's",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q10.png"
+ },
+ {
+  "answer": "rolex",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q11.png"
+ },
+ {
+  "answer": "Dickies",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q12.png"
+ },
+ {
+  "answer": "Columbia",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q14.png"
+ },
+ {
+  "answer": "Hermes Paris",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q16.png"
+ },
+ {
+  "answer": "Palace",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q17.png"
+ },
+ {
+  "answer": "Kappa",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q18.png"
+ },
+ {
+  "answer": "Burberry",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q19.png"
+ },
+ {
+  "answer": "Puma",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q20.png"
+ },
+ {
+  "answer": "Reebok",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q21.png"
+ },
+ {
+  "answer": "Diesel",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q25.png"
+ },
+ {
+  "answer": "Fila",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q26.png"
+ },
+ {
+  "answer": "Versace",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q27.png"
+ },
+ {
+  "answer": "Hollister",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q29.png"
+ },
+ {
+  "answer": "Nike",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q33.png"
+ },
+ {
+  "answer": "Calvin Klein",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q36.png"
+ },
+ {
+  "answer": "Fred Perry",
+  "img": "https://logoquiz.b-cdn.net/fashion/questions/fash_q38.png"
+ },
+ {
+  "answer": "Apple",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q1.png"
+ },
+ {
+  "answer": "Dolby",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q2.png"
+ },
+ {
+  "answer": "Philips",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q3.png"
+ },
+ {
+  "answer": "Alibaba",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q4.png"
+ },
+ {
+  "answer": "Cisco",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q6.png"
+ },
+ {
+  "answer": "Intel",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q7.png"
+ },
+ {
+  "answer": "Alcatel",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q9.png"
+ },
+ {
+  "answer": "Amazon",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q10.png"
+ },
+ {
+  "answer": "AMD",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q11.png"
+ },
+ {
+  "answer": "ASUS",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q12.png"
+ },
+ {
+  "answer": "Dell",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q14.png"
+ },
+ {
+  "answer": "Fitbit",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q15.png"
+ },
+ {
+  "answer": "Fujitsu",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q16.png"
+ },
+ {
+  "answer": "Airbnb",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q17.png"
+ },
+ {
+  "answer": "Huawei",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q18.png"
+ },
+ {
+  "answer": "T-Mobile",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q19.png"
+ },
+ {
+  "answer": "LG",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q20.png"
+ },
+ {
+  "answer": "Microsoft",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q21.png"
+ },
+ {
+  "answer": "Motorola",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q22.png"
+ },
+ {
+  "answer": "Nvidia",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q23.png"
+ },
+ {
+  "answer": "Oneplus",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q24.png"
+ },
+ {
+  "answer": "Paypal",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q25.png"
+ },
+ {
+  "answer": "Samsung",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q27.png"
+ },
+ {
+  "answer": "Seagate",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q28.png"
+ },
+ {
+  "answer": "Ericsson",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q29.png"
+ },
+ {
+  "answer": "Beats",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q30.png"
+ },
+ {
+  "answer": "Xiaomi",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q31.png"
+ },
+ {
+  "answer": "Uber",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q32.png"
+ },
+ {
+  "answer": "Youtube",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q33.png"
+ },
+ {
+  "answer": "Blackberry",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q35.png"
+ },
+ {
+  "answer": "Dropbox",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q36.png"
+ },
+ {
+  "answer": "Facebook",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q37.png"
+ },
+ {
+  "answer": "Google",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q38.png"
+ },
+ {
+  "answer": "Snapchat",
+  "img": "https://logoquiz.b-cdn.net/technology/questions/tech_q39.png"
+ },
+ {
+  "answer": "Netflix",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q1.png"
+ },
+ {
+  "answer": "Nintendo",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q2.png"
+ },
+ {
+  "answer": "Universal Studios",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q3.png"
+ },
+ {
+  "answer": "The Walking Dead",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q4.png"
+ },
+ {
+  "answer": "Gameloft",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q5.png"
+ },
+ {
+  "answer": "Game of Thrones",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q6.png"
+ },
+ {
+  "answer": "Discovery",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q7.png"
+ },
+ {
+  "answer": "Monopoly",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q8.png"
+ },
+ {
+  "answer": "Konami",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q9.png"
+ },
+ {
+  "answer": "Bandai Namco",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q11.png"
+ },
+ {
+  "answer": "Warner Bros",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q13.png"
+ },
+ {
+  "answer": "Rockstar Games",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q14.png"
+ },
+ {
+  "answer": "Fast & Furious",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q15.png"
+ },
+ {
+  "answer": "Activision",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q17.png"
+ },
+ {
+  "answer": "WaltDisney",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q19.png"
+ },
+ {
+  "answer": "HBO Max",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q21.png"
+ },
+ {
+  "answer": "Jurassic World",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q23.png"
+ },
+ {
+  "answer": "Century Fox",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q24.png"
+ },
+ {
+  "answer": "Marvel",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q26.png"
+ },
+ {
+  "answer": "Paramount",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q28.png"
+ },
+ {
+  "answer": "Sega",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q29.png"
+ },
+ {
+  "answer": "Star Wars",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q30.png"
+ },
+ {
+  "answer": "Tencent Games",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q31.png"
+ },
+ {
+  "answer": "Terminator",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q32.png"
+ },
+ {
+  "answer": "Tik Tok",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q33.png"
+ },
+ {
+  "answer": "Titanic",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q34.png"
+ },
+ {
+  "answer": "Soundcloud",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q35.png"
+ },
+ {
+  "answer": "Ubisoft",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q36.png"
+ },
+ {
+  "answer": "Lego",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q37.png"
+ },
+ {
+  "answer": "Discord",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q38.png"
+ },
+ {
+  "answer": "Spotify",
+  "img": "https://logoquiz.b-cdn.net/entertaiment/questions/ente_q39.png"
+ },
+ {
+  "answer": "Cadillac",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q2.png"
+ },
+ {
+  "answer": "Chevrolet",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q3.png"
+ },
+ {
+  "answer": "Mini Cooper",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q4.png"
+ },
+ {
+  "answer": "Porsche",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q5.png"
+ },
+ {
+  "answer": "Citroen",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q6.png"
+ },
+ {
+  "answer": "infiniti",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q8.png"
+ },
+ {
+  "answer": "Jaguar",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q9.png"
+ },
+ {
+  "answer": "VolksWagen",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q10.png"
+ },
+ {
+  "answer": "Lexus",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q11.png"
+ },
+ {
+  "answer": "Peugeot",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q12.png"
+ },
+ {
+  "answer": "Mitsubishi",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q13.png"
+ },
+ {
+  "answer": "Suzuki",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q14.png"
+ },
+ {
+  "answer": "Aston Martin",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q15.png"
+ },
+ {
+  "answer": "Bentley",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q16.png"
+ },
+ {
+  "answer": "Bugatti",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q17.png"
+ },
+ {
+  "answer": "Audi",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q18.png"
+ },
+ {
+  "answer": "Dodge",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q20.png"
+ },
+ {
+  "answer": "Ferrari",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q21.png"
+ },
+ {
+  "answer": "Fiat",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q22.png"
+ },
+ {
+  "answer": "Ford",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q23.png"
+ },
+ {
+  "answer": "Honda",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q24.png"
+ },
+ {
+  "answer": "Hyundai",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q25.png"
+ },
+ {
+  "answer": "Koenigsegg",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q26.png"
+ },
+ {
+  "answer": "Mazda",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q30.png"
+ },
+ {
+  "answer": "Nissan",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q31.png"
+ },
+ {
+  "answer": "Opel",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q32.png"
+ },
+ {
+  "answer": "Renault",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q33.png"
+ },
+ {
+  "answer": "Seat",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q35.png"
+ },
+ {
+  "answer": "Subaru",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q37.png"
+ },
+ {
+  "answer": "Harley Davidson",
+  "img": "https://raw.githubusercontent.com/yesh0907/Logoquiz-3.0/master/public/img/q_harley_davidson.png"
+ },
+ {
+  "answer": "Nescafe",
+  "img": "https://raw.githubusercontent.com/yesh0907/Logoquiz-3.0/master/public/img/q_nescafe.png"
+ },
+ {
+  "answer": "Volvo",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q38.png"
+ },
+ {
+  "answer": "BMW",
+  "img": "https://logoquiz.b-cdn.net/Automotive/questions/auto_q39.png"
+ }
+]

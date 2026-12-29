@@ -1,0 +1,326 @@
+[
+ {
+  "question": "Name something you find in a kitchen",
+  "answers": [
+   "fridge",
+   "stove",
+   "sink",
+   "knife",
+   "plate",
+   "cup"
+  ]
+ },
+ {
+  "question": "Name a fruit",
+  "answers": [
+   "banana",
+   "mango",
+   "apple",
+   "orange",
+   "pineapple",
+   "avocado"
+  ]
+ },
+ {
+  "question": "Name something people do before sleeping",
+  "answers": [
+   "brush teeth",
+   "pray",
+   "shower",
+   "read",
+   "set alarm",
+   "charge phone"
+  ]
+ },
+ {
+  "question": "Name a school subject",
+  "answers": [
+   "maths",
+   "english",
+   "science",
+   "history",
+   "geography",
+   "kiswahili"
+  ]
+ },
+ {
+  "question": "Name something you carry in a bag",
+  "answers": [
+   "phone",
+   "wallet",
+   "keys",
+   "book",
+   "pen",
+   "water bottle"
+  ]
+ },
+ {
+  "question": "Name a wild animal",
+  "answers": [
+   "lion",
+   "elephant",
+   "giraffe",
+   "zebra",
+   "buffalo",
+   "rhino"
+  ]
+ },
+ {
+  "question": "Name something that is red",
+  "answers": [
+   "tomato",
+   "blood",
+   "apple",
+   "rose",
+   "strawberry",
+   "fire truck"
+  ]
+ },
+ {
+  "question": "Name a job in a hospital",
+  "answers": [
+   "doctor",
+   "nurse",
+   "surgeon",
+   "pharmacist",
+   "receptionist"
+  ]
+ },
+ {
+  "question": "Name something you drink in the morning",
+  "answers": [
+   "tea",
+   "coffee",
+   "milk",
+   "water",
+   "juice",
+   "porridge"
+  ]
+ },
+ {
+  "question": "Name a sport played with a ball",
+  "answers": [
+   "football",
+   "basketball",
+   "tennis",
+   "volleyball",
+   "rugby",
+   "cricket"
+  ]
+ },
+ {
+  "question": "Name something in a classroom",
+  "answers": [
+   "desk",
+   "chair",
+   "blackboard",
+   "book",
+   "teacher",
+   "bag"
+  ]
+ },
+ {
+  "question": "Name a Kenyan town or city",
+  "answers": [
+   "nairobi",
+   "mombasa",
+   "kisumu",
+   "nakuru",
+   "meru",
+   "eldoret"
+  ]
+ },
+ {
+  "question": "Name something people buy at a market",
+  "answers": [
+   "tomatoes",
+   "onions",
+   "potatoes",
+   "vegetables",
+   "fruits",
+   "clothes"
+  ]
+ },
+ {
+  "question": "Name a musical instrument",
+  "answers": [
+   "guitar",
+   "piano",
+   "drum",
+   "violin",
+   "flute",
+   "trumpet"
+  ]
+ },
+ {
+  "question": "Name something that flies",
+  "answers": [
+   "bird",
+   "plane",
+   "butterfly",
+   "bee",
+   "kite",
+   "helicopter"
+  ]
+ },
+ {
+  "question": "Name a body part",
+  "answers": [
+   "head",
+   "hand",
+   "leg",
+   "eye",
+   "nose",
+   "ear"
+  ]
+ },
+ {
+  "question": "Name something you wear on your feet",
+  "answers": [
+   "shoes",
+   "socks",
+   "sandals",
+   "boots",
+   "slippers"
+  ]
+ },
+ {
+  "question": "Name a day of the week",
+  "answers": [
+   "monday",
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday",
+   "saturday",
+   "sunday"
+  ]
+ },
+ {
+  "question": "Name something cold",
+  "answers": [
+   "ice",
+   "snow",
+   "ice cream",
+   "fridge",
+   "winter"
+  ]
+ },
+ {
+  "question": "Name a vehicle",
+  "answers": [
+   "car",
+   "bus",
+   "motorbike",
+   "bicycle",
+   "truck",
+   "train"
+  ]
+ },
+ {
+  "question": "Name something in the sky",
+  "answers": [
+   "sun",
+   "moon",
+   "stars",
+   "clouds",
+   "birds",
+   "plane"
+  ]
+ },
+ {
+  "question": "Name a breakfast food",
+  "answers": [
+   "bread",
+   "eggs",
+   "porridge",
+   "tea",
+   "mandazi",
+   "sausage"
+  ]
+ },
+ {
+  "question": "Name something people do at a wedding",
+  "answers": [
+   "dance",
+   "eat",
+   "sing",
+   "take photos",
+   "give gifts"
+  ]
+ },
+ {
+  "question": "Name a household chore",
+  "answers": [
+   "washing dishes",
+   "sweeping",
+   "cooking",
+   "laundry",
+   "mopping"
+  ]
+ },
+ {
+  "question": "Name something made of wood",
+  "answers": [
+   "table",
+   "chair",
+   "door",
+   "bed",
+   "pencil"
+  ]
+ },
+ {
+  "question": "Name a colour of the rainbow",
+  "answers": [
+   "red",
+   "orange",
+   "yellow",
+   "green",
+   "blue",
+   "purple"
+  ]
+ },
+ {
+  "question": "Name something you plug in",
+  "answers": [
+   "phone charger",
+   "tv",
+   "fridge",
+   "iron",
+   "laptop",
+   "fan"
+  ]
+ },
+ {
+  "question": "Name a pet",
+  "answers": [
+   "dog",
+   "cat",
+   "rabbit",
+   "parrot",
+   "fish",
+   "goat"
+  ]
+ },
+ {
+  "question": "Name something sweet",
+  "answers": [
+   "sugar",
+   "honey",
+   "cake",
+   "chocolate",
+   "sweets",
+   "ice cream"
+  ]
+ },
+ {
+  "question": "Name a place people swim",
+  "answers": [
+   "pool",
+   "river",
+   "ocean",
+   "lake",
+   "sea"
+  ]
+ }
+]
