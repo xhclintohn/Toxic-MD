@@ -1,3 +1,5 @@
+import { chessboardUrl, fetchBufferBounded } from '../../lib/elainaFallbacks.js';
+
 const HTML_APP = `<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;background:transparent;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
 body{padding:12px}
@@ -283,16 +285,35 @@ S=fresh();draw();
 export default {
   name: 'chess',
   aliases: ['chessgame', 'neonchess'],
-  description: 'Play a live neon chess mini-app against the bot',
+  description: 'Play a live neon chess mini-app against the bot, or .chess fen <fen> for a board image',
   run: async (context) => {
-    const { client, m } = context;
+    const { client, m, text, prefix } = context;
     const sock = client.sock || client;
+    const raw = String(text || '').trim();
+    if (/^fen\b/i.test(raw)) {
+      const board = chessboardUrl(raw.replace(/^fen\s*/i, ''));
+      if (!board) {
+        return client.sendMessage(m.chat, { text: `╭─❏ 「 CHESS 」\n│ That FEN does not look right.\n│ Example: ${prefix}chess fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧` });
+      }
+      try {
+        const shot = await fetchBufferBounded(board, { timeout: 12000, typePrefix: 'image/' });
+        return client.sendMessage(m.chat, { image: shot.buffer, caption: `╭─❏ 「 CHESS 」\n│ Board from your FEN\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧` });
+      } catch (error) {
+        return client.sendMessage(m.chat, { text: `╭─❏ 「 CHESS 」\n│ Board image failed: ${error.message}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧` });
+      }
+    }
 
     try {
       const { sendHtmlView } = await import('../../lib/WABuilder.js');
       await sendHtmlView(sock, m.chat, HTML_APP, { quoted: m });
     } catch (error) {
-      await client.sendMessage(m.chat, { text: `\u256d\u2500\u274f \u300c CHESS \u300d\n\u2502 Mini-app couldn't render on this client.\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500` }).catch(() => {});
+      try {
+        const board = chessboardUrl('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+        const shot = await fetchBufferBounded(board, { timeout: 12000, typePrefix: 'image/' });
+        await client.sendMessage(m.chat, { image: shot.buffer, caption: `╭─❏ 「 CHESS 」\n│ Mini-app could not render here, so here is the starting board.\n│ Send ${prefix}chess fen <fen> for any position.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧` });
+      } catch {
+        await client.sendMessage(m.chat, { text: `\u256d\u2500\u274f \u300c CHESS \u300d\n\u2502 Mini-app couldn't render on this client.\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500` }).catch(() => {});
+      }
     }
   }
 };
