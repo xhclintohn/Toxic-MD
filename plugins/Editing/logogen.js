@@ -34,7 +34,7 @@ export default async (context) => {
       whiteEdge: 80,
       width: 400 };
 
-    const { data } = await axios.post("https://www.sologo.ai/v1/api/logo/logo_generate", payload);
+    const { data } = await axios.post("https://www.sologo.ai/v1/api/logo/logo_generate", payload, { timeout: 15000 });
 
     if (!data.data.logoList || data.data.logoList.length === 0) {
       await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
@@ -53,6 +53,6 @@ export default async (context) => {
     await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
     console.error("Logo generation error:", err);
     await sendInteractive(client, m, `╭─❏ 「 ERROR」
-│ An error occurred while creating the logo.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
+│ Logo service did not respond. Try again in a bit.\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`);
   }
 };

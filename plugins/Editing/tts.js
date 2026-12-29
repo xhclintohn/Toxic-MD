@@ -1,5 +1,6 @@
 import googleTTS from 'google-tts-api';
 import { sendInteractive } from '../../lib/sendInteractive.js';
+import { tetyysTts } from '../../lib/elainaFallbacks.js';
 
 const fmt = (msg) => `╭─❏ 「 TTS」\n│ ${msg}\n╰───────────────\n> ©𝐏𝐨𝐰𝐞𝐫𝐞𝐝 𝐁𝐲 𝐱𝐡_𝐜𝐥𝐢𝐧𝐭𝐨𝐧`;
 
@@ -55,6 +56,7 @@ export default {
             const buffers = [];
             for (const { url } of urls) {
                 const res = await fetch(url, {
+                    signal: AbortSignal.timeout(15000),
                     headers: {
                         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
                         'Referer': 'https://translate.google.com/',
@@ -76,6 +78,21 @@ export default {
                 ptt: false,
             }, { quoted: m });
         } catch (e) {
+            if (lang === 'en') {
+                try {
+                    const fallback = await tetyysTts(rawText);
+                    if (fallback.buffer.length < 100) throw new Error('Empty audio returned from TTS');
+                    await client.sendMessage(m.chat, { react: { text: '✅', key: m.reactKey } }).catch(() => {});
+                    return client.sendMessage(m.chat, {
+                        audio: fallback.buffer,
+                        mimetype: 'audio/wav',
+                        fileName: 'tts.wav',
+                        ptt: false,
+                    }, { quoted: m });
+                } catch (fallbackError) {
+                    console.error('tts fallback error:', fallbackError.message);
+                }
+            }
             await client.sendMessage(m.chat, { react: { text: '❌', key: m.reactKey } }).catch(() => {});
             return sendInteractive(client, m, fmt('TTS failed: ' + (e?.message || String(e)).split('\n')[0]));
         }
