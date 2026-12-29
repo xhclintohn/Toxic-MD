@@ -14,6 +14,7 @@ const BOT = {
     antiviewonce: 'Anti-View Once',
     autoreact: 'Auto-React',
     stickerreact: 'Sticker Reactions',
+    didyoumean: 'Did You Mean',
     chatbotpm: 'Chatbot PM',
     autoai: 'Auto AI Reply',
     stealth: 'Stealth Mode',
