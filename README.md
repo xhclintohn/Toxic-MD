@@ -9,7 +9,7 @@
 ![Multi-Device](https://img.shields.io/badge/Multi--Device-Supported-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-orange?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.2.48-blue?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.2.49-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
 
@@ -102,6 +102,12 @@ SESSION=YOUR_SESSION_ID
 ---
 
 ## Features
+
+**NEW in 1.2.49**
+
+- `.topremium` fixed - reply to a sticker and it comes back as a premium sticker, new alias `.toprem`
+- `.otag` / `.ptag` - group admins tag everyone, each person sees their own mention
+- Cleaner replies - plain human box style, one clear line
 
 **NEW in 1.2.48**
 

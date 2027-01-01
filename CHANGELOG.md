@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.49
+
+- **Premium sticker fixed** - `.topremium` now sets the premium flag properly on the sticker, so replying to a sticker sends it back as a premium sticker. New alias `.toprem`.
+- **Own-mention tag** - new `.otag` / `.ptag` for group admins. Everyone in the group gets tagged and each person sees their own mention in the OTAG box.
+- **Cleaner replies** - command replies use the plain human box style, one clear line, no extra filler.
+
 ## 1.2.48
 
 - **Quiz games** - `.quiz` lists guess logo, anime, food, flag and word games plus `.family100`. Answer in chat, `.hint` masks vowels and `.surrender` reveals the answer. Adapted from Elaina-MD by KiyoEditz - thank you.
