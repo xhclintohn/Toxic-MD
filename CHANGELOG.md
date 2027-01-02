@@ -1,3 +1,8 @@
+# 1.2.51 - 2027-01-02
+
+- Baileys now installs from npm as toxic-baileys 1.10.0, no test branch pin.
+- Added .version and .versi to show the Toxic-MD and Baileys versions running on the server.
+
 # Changelog
 
 ## 1.2.50
