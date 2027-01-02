@@ -1,6 +1,8 @@
 <div align="center">
 
 
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:075E54,50:128C7E,100:25D366&height=140&section=header&text=Toxic-MD&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38" width="100%" alt="Toxic-MD" />
+
 # Toxic MD - WhatsApp Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-brightgreen?style=flat-square&logo=node.js)
@@ -11,6 +13,9 @@
 ![Version](https://img.shields.io/badge/Version-1.2.50-blue?style=flat-square)
 
 **A fast WhatsApp multi-device bot for group control, automation, AI chat, media editing and fun commands.**
+
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=18&pause=900&color=25D366&center=true&vCenter=true&width=620&lines=Purple+group+status+with+.pstatus;Rich+messages+with+.richmsg;Group+protection+and+automation;Host+your+bot+on+Nyx+Hosting" alt="Toxic-MD features" />
+
 
 <img src="assets/logo.png" alt="Toxic-MD" width="320" />
 
@@ -69,9 +74,13 @@ Change the bot's reply language anytime with: `.language <code>` (owner only)
 | Multi-language | 17 languages supported |
 | Auto reports | Daily group stats posted to group status |
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:075E54,100:25D366&height=3&section=header" width="100%" alt="" />
 
 ## Deploy the bot
+
+> **Host your bot on Nyx Hosting** - deploy Toxic-MD at [hosting.nyxtechs.net](https://hosting.nyxtechs.net) and pay with M-Pesa, mobile money, card or Google Pay.
+>
+> [![Host on Nyx Hosting](https://img.shields.io/badge/Host%20on%20Nyx%20Hosting-hosting.nyxtechs.net-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://hosting.nyxtechs.net)
 
 **Step 1 — Fork the repository**
 
@@ -98,22 +107,16 @@ Then set your session ID:
 SESSION=YOUR_SESSION_ID
 ```
 
----
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:075E54,100:25D366&height=3&section=header" width="100%" alt="" />
 
 ## Features
-
-**NEW in 1.2.50**
 
 - `.pstatus` - purple close-friends group status, text or reply to media, `.pstatus all` for every group
 - `.richmsg text | code` - Meta AI style rich message with highlighted code, optional table after a second `|`, reply to media or pass a media link for rich image/video/document/audio/sticker
 
-**NEW in 1.2.49**
-
 - `.topremium` fixed - reply to a sticker and it comes back as a premium sticker, new alias `.toprem`
 - `.otag` / `.ptag` - group admins tag everyone, each person sees their own mention
 - Cleaner replies - plain human box style, one clear line
-
-**NEW in 1.2.48**
 
 - Quiz games - `.quiz` guess logo, anime, food, flag and word, plus `.family100`, with `.hint` and `.surrender`
 - Group attendance - `.mulaiabsen`, `.absen`, `.cekabsen`, `.hapusabsen`
@@ -125,14 +128,10 @@ SESSION=YOUR_SESSION_ID
 - More fallbacks behind the scenes - wallpaper, TTS, screenshot and chess board images keep working when the first source fails
 
 
-**NEW in 1.2.38** - pairing never falls back to the dev number. Type your number in the console or set `PAIRING_NUMBER`; with neither, pairing stops instead of requesting a code for someone else.
-
-**NEW in 1.2.37**
+- Pairing safety - pairing never falls back to the dev number. Type your number in the console or set `PAIRING_NUMBER`; with neither, pairing stops instead of requesting a code for someone else.
 
 - A replaced session (another device took over) now clears itself and re-pairs instead of reconnecting forever
 - The pairing prompt no longer crashes in web terminals like Codespaces
-
-**NEW in 1.2.36**
 
 - Pairing is a prompt now — no session or a bad session asks for your number in the console, then shows your pairing code clean
 - New `.vv2` — reply to a view-once message and it downloads it with that message's own keys, no saved copies
@@ -253,7 +252,7 @@ Best practices:
 
 Some features were inspired by [nazedev/hitori](https://github.com/nazedev/hitori) (MIT, © 2024 Naze) and [cheekydavy/mbuvi-md](https://github.com/cheekydavy/mbuvi-md), reimplemented in Toxic-MD style.
 
-Quiz games, attendance, minesweeper, suit and the true/false reaction stickers are adapted from [Elaina-MD](https://github.com/KiyoEditz/Elaina-MD) by KiyoEditz / Kiyo-Team Familia (MIT). Logo, anime and food question data adapted from the same repo. Some API fallbacks in 1.2.48 were also picked from Elaina-MD's plugin list after live testing.
+Quiz games, attendance, minesweeper, suit and the true/false reaction stickers are adapted from [Elaina-MD](https://github.com/KiyoEditz/Elaina-MD) by KiyoEditz / Kiyo-Team Familia (MIT). Logo, anime and food question data adapted from the same repo. Some API fallbacks were also picked from Elaina-MD's plugin list after live testing.
 
 ---
 
@@ -273,3 +272,5 @@ Simple • Powerful • Fast • Multi-Device WhatsApp Bot
 *Built by xhclinton*
 
 </div>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:25D366,50:128C7E,100:075E54&height=110&section=footer&animation=fadeIn" width="100%" alt="" />
