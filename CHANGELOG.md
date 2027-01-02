@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.50
+
+- **Purple group status** - new `.pstatus` posts text, image, video, audio or sticker as a purple close-friends group status. `.pstatus all` sends to every group.
+- **Rich message** - new `.richmsg text | code` sends a Meta AI style rich message with highlighted code. Add a table with `.richmsg text | code | Head,Value;Bot,Toxic-MD`. Reply to an image, video, document, audio or sticker, or pass a media link first, and it sends as a rich media message. Aliases `.rich` and `.richcode`.
+
 ## 1.2.49
 
 - **Premium sticker fixed** - `.topremium` now sets the premium flag properly on the sticker, so replying to a sticker sends it back as a premium sticker. New alias `.toprem`.
