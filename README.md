@@ -1,7 +1,7 @@
 <div align="center">
 
 
-# Toxic MD — WhatsApp Bot
+# Toxic MD - WhatsApp Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-brightgreen?style=flat-square&logo=node.js)
 ![Platform](https://img.shields.io/badge/Platform-WhatsApp-25D366?style=flat-square&logo=whatsapp&logoColor=white)
@@ -232,10 +232,10 @@ sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
 
 Best practices:
 
-- Use a secondary WhatsApp number, not your primary one
+- Use a secondary WhatsApp number, not your primary (main) one
 - Enable two-step verification on your account
 - Avoid spamming commands or over-automating activity
-- Use private mode to reduce visibility and risk
+- Use private mode to reduce visibility and risk (Toggled with .mode private)
 
 ---
 
@@ -243,8 +243,8 @@ Best practices:
 
 | Problem | Solution |
 |---|---|
-| Session expired | Re-pair your WhatsApp via the pairing link |
-| Bot not responding | Check your server/hosting logs for errors |
+| Session expired | Re-pair your WhatsApp via the pairing link and use the new session ID or Redeploy the bot fresh |
+| Bot not responding | Check your server/hosting logs for errors or restart |
 | Ban warning received | Reduce automation frequency and switch to private mode |
 
 ---
@@ -268,8 +268,8 @@ Quiz games, attendance, minesweeper, suit and the true/false reaction stickers a
 
 **Toxic-MD**
 
-Simple • Powerful • Multi-Device WhatsApp Bot
+Simple • Powerful • Fast • Multi-Device WhatsApp Bot
 
-*Built by xh_clinton*
+*Built by xhclinton*
 
 </div>
